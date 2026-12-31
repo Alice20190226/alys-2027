@@ -143,9 +143,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--parch);outline-offs
 @media (max-width:299px){.wrow .face{width:64px;height:60px}.wrow .face::before{display:none}.wrow .face canvas{width:64px;height:60px}}
 
 #s5{padding-top:14px}
-/* 圖檔為完整 1080×1920（長按儲存的就是整張）；頁面上只裁掉上下留給限動介面的夜空，讓卡片看得清楚 */
+/* 完整 9:16 輸出（saveCardOnly=false）時：頁面上只裁掉上下留給限動介面的夜空，讓卡片看得清楚 */
 #cardImg{width:min(360px,100% + 16px);height:auto;aspect-ratio:1080/1296;object-fit:cover;object-position:50% 38.5%;margin:0 0 0 50%;transform:translateX(-50%);background:var(--night);
   -webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
+/* 只輸出卡片本體（920×1240）時：整張顯示不再裁切；卡片大小與上下位置和 9:16 版相同 */
+#cardImg[data-crop]{--w:min(360px,100% + 16px);width:calc((var(--w))*920/1080);aspect-ratio:auto;object-fit:fill;margin:calc((var(--w))*20/1080) 0 calc((var(--w))*36/1080 + 12px) 50%}
 #saveHint{margin-top:12px}
 #prize{margin:22px 4px 0;padding:18px 14px 20px;background:#25174a;text-align:center}
 #prize::before{content:"";position:absolute;left:calc(50% - 5px);top:-7px;width:10px;height:10px;background:var(--gold2);transform:rotate(45deg);box-shadow:0 0 0 2px var(--gold0),0 0 0 4px var(--night0)}
@@ -263,7 +265,8 @@ const DEFAULTS={
     "marginTop": 260,
     "marginBottom": 420,
     "gap": 16,
-    "frame": 12
+    "frame": 12,
+    "saveCardOnly": true
   },
   "ctaUrl": "https://alice20190226.github.io/alys-2027/services/",
   "assets": {
@@ -887,7 +890,8 @@ function stampRole(g,im){const w=im.naturalWidth,h=im.naturalHeight,y1=bounds(im
   g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(B.x+(B.w-w*s)/2),Math.round(B.y+B.h-(y1+1)*s),w*s,h*s)}
 // 依序嘗試：角色立繪 → 信物 PNG → 內建信物；file:// 下 PNG 會污染畫布，會落到全內建。data-art／data-bg 記錄實際用了哪一種
 function cardURL(i){const go=(kind,art,draw,bg)=>{const o=mk(1080,1920),g=o.getContext('2d');blit(g,cardBase(i),0,0,1080,1920);if(bg)stampBg(g,bg,i);draw(g,art);blit(g,cardTop(i),0,0,1080,1920);
-    const u=o.toDataURL('image/png');o.width=o.height=0;const d=$('cardImg').dataset;d.art=kind;d.bg=bg?'image':'builtin';return u};
+    let s=o;if(cfg.card.saveCardOnly){const L=CARD;s=mk((L.x1-L.x0)*4,(L.y1-L.y0)*4);s.getContext('2d').drawImage(o,-L.x0*4,-L.y0*4)} // 只在輸出時裁掉外圍夜空，上面的繪製完全不變
+    const u=s.toDataURL('image/png');const e=$('cardImg');e.width=s.width;e.height=s.height;e.toggleAttribute('data-crop',s!==o);o.width=o.height=s.width=s.height=0;const d=e.dataset;d.art=kind;d.bg=bg?'image':'builtin';return u};
   for(const[k,f]of[['char',stampRole],['item',stampItem]])if(ART[k+i])try{return go(k,ART[k+i],f,ART['cbg'+i])}catch(e){}
   return go('builtin',builtIn(i),stampItem)}
 const paintCard=()=>{$('cardImg').src=cardURL(pick)};

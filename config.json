@@ -50,7 +50,8 @@
     "marginTop": 260,
     "marginBottom": 420,
     "gap": 16,
-    "frame": 12
+    "frame": 12,
+    "saveCardOnly": true
   },
   "ctaUrl": "https://alice20190226.github.io/alys-2027/services/",
   "assets": {
