@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 安全邊界：瀏覽器層級封鎖一切對外連線，只允許讀取同站的 config.json 與圖片 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1221">
+<title>2027 深夜魔法屋占卜</title>
+<meta name="description" content="2027 年，你將迎來什麼驚喜？一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。">
+<link rel="canonical" href="https://alice20190226.github.io/alys-2027/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="Alys巫">
+<meta property="og:title" content="2027 深夜魔法屋占卜">
+<meta property="og:description" content="2027 年，你將迎來什麼驚喜？一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。">
+<meta property="og:url" content="https://alice20190226.github.io/alys-2027/">
+<meta property="og:image" content="https://alice20190226.github.io/alys-2027/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="./favicon.png">
+<style>
+:root{
+  --night0:#070914;--night:#0f1221;--night2:#191e38;--night3:#262d54;
+  --wood0:#150c0c;--wood:#2b1d19;--wood2:#472e23;--wood3:#6b452e;
+  --wine:#6e2230;--wine2:#96343d;--parch:#e8d8c3;--parch2:#bca48a;
+  --gold:#d4a359;--gold2:#f4d58a;--gold0:#7d5029;--violet:#8b5cf6;
+  /* 圖層契約（唯一來源）：場景畫布（內部繪製順序：背景→女巫→櫃檯／燭火）→ 信物槽位 → HUD／Sticky → 轉場 → 掃描線 */
+  --z-scene:0;--z-item:2;--z-ui:4;--z-fx:40;--z-crt:50;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--night0);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100svh;color:var(--parch);overflow-x:hidden;
+  font-family:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei","Heiti TC",sans-serif;
+  image-rendering:pixelated;background-size:256px 256px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+canvas,img{image-rendering:crisp-edges;image-rendering:pixelated;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.t{display:block;position:relative;width:100%}
+.t canvas{margin:0 auto}
+.t .rest{color:transparent;text-shadow:none}
+
+#game{position:relative;width:100%;max-width:480px;min-height:100vh;min-height:100svh;margin:0 auto;
+  display:flex;flex-direction:column;background-color:var(--wood0);background-size:128px 128px;
+  padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:481px){#game{box-shadow:0 0 0 4px var(--night0),0 0 0 6px var(--gold0),0 0 0 10px var(--night0)}}
+#hud{height:44px;flex:none;display:flex;align-items:center;background:var(--night0);
+  border-bottom:2px solid var(--gold0);padding-left:12px;position:relative;z-index:var(--z-ui)}
+#hudTitle{flex:1;min-width:0}
+#mute{width:52px;height:42px;display:grid;place-items:center}
+#mute canvas{width:32px;height:32px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;outline:none}
+
+/* 場景視窗：美術 320×180，固定 2 倍整數放大 */
+#view{position:relative;z-index:var(--z-scene);overflow:hidden;flex:none;background:var(--night);
+  height:clamp(290px,calc(100vh - var(--rest,250px)),360px);
+  height:clamp(290px,calc(100svh - var(--rest,250px)),360px)}
+#cv{position:absolute;bottom:0;left:calc(50% - 320px);width:640px;height:360px}
+/* 第 3 幕窗景（256×256）：正方形場景完整顯示，不裁切也不補邊；螢幕較矮時整張等比縮小 */
+#view.sq{--side:min(100vw,480px,max(290px,calc(100vh - var(--rest,250px))));height:var(--side);background:none}
+@supports(height:100svh){#view.sq{--side:min(100vw,480px,max(290px,calc(100svh - var(--rest,250px))))}}
+#view.sq #cv{width:var(--side);height:var(--side);left:calc(50% - var(--side)/2)}
+#bigTitle{position:absolute;left:0;right:0;top:10px;padding:0 12px;font-weight:400;filter:drop-shadow(2px 0 0 #130d26) drop-shadow(-2px 0 0 #130d26) drop-shadow(0 2px 0 #130d26) drop-shadow(0 -2px 0 #130d26)}
+#tapWindow{position:absolute;inset:0;width:100%;height:100%}
+
+/* RPG 對話框：全部是硬邊階梯 */
+.panel{position:relative;background:var(--night);padding:12px 14px;margin:6px;
+  box-shadow:inset 0 2px 0 var(--night3),inset 0 -2px 0 var(--night0),
+   -2px 0 0 var(--gold),2px 0 0 var(--gold),0 -2px 0 var(--gold),0 2px 0 var(--gold),
+   -2px -2px 0 var(--gold0),2px -2px 0 var(--gold0),-2px 2px 0 var(--gold0),2px 2px 0 var(--gold0),
+   -4px 0 0 var(--night0),4px 0 0 var(--night0),0 -4px 0 var(--night0),0 4px 0 var(--night0)}
+.who{margin-bottom:6px}
+section{padding:12px 12px 10px}
+section .panel{margin:4px 4px 0}
+
+.btn{display:flex;align-items:center;width:calc(100% - 12px);min-height:50px;margin:14px 6px 0;padding:10px 8px;position:relative;
+  background:var(--gold);
+  box-shadow:inset 0 2px 0 var(--gold2),inset 0 -4px 0 var(--gold0),
+   -2px 0 0 var(--night0),2px 0 0 var(--night0),0 -2px 0 var(--night0),0 2px 0 var(--night0),0 6px 0 var(--night0)}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 2px 0 var(--gold0),
+   -2px 0 0 var(--night0),2px 0 0 var(--night0),0 -2px 0 var(--night0),0 2px 0 var(--night0)}
+.btn.sub{background:var(--wood2);
+  box-shadow:inset 0 2px 0 var(--wood3),inset 0 -4px 0 var(--wood),
+   -2px 0 0 var(--night0),2px 0 0 var(--night0),0 -2px 0 var(--night0),0 2px 0 var(--night0),0 6px 0 var(--night0)}
+.btn.link{background:none;box-shadow:none;min-height:44px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--parch);outline-offset:4px}
+#tapLetter{position:absolute;left:calc(50% - 48px);bottom:88px;width:96px;height:96px}
+#view.sq #tapLetter{left:calc(50% - var(--side)/8);bottom:auto;top:36%;width:calc(var(--side)/4);height:25%}
+#tapWindow:focus-visible{outline-offset:-6px}
+.wait{visibility:hidden}
+.pop{animation:pop .24s steps(3) both}
+@keyframes pop{from{transform:translateY(12px)}to{transform:none}}
+
+#s2{position:relative;z-index:var(--z-item)}
+#meet{margin-top:10px}
+.counter{display:grid;gap:4px;align-items:start;margin:-12px -6px 4px}
+.item{position:relative;padding:4px 0 10px;min-width:0}
+.item .ico{width:96px;height:96px;margin:0 auto 4px;animation:bob 1.6s steps(2,jump-none) infinite alternate}
+.item .ico.art{width:128px;height:128px;margin:-10px 0 -2px calc(50% - 64px)}
+@media (max-width:359px){.item .ico.art{width:96px;height:96px;margin:0 auto 4px}}
+.item:nth-child(2) .ico{animation-delay:-.5s}.item:nth-child(3) .ico{animation-delay:-1.1s}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.item .desc{margin-top:5px}
+.item:hover,.item:focus-visible,.item.on{box-shadow:inset 2px 0 0 var(--gold),inset -2px 0 0 var(--gold),inset 0 2px 0 var(--gold),inset 0 -2px 0 var(--gold);outline:none}
+.item.on .ico{animation:lift .5s steps(5) both}
+@keyframes lift{to{transform:translateY(-12px)}}
+.item.off>*{animation:fade .4s steps(3) both}
+@keyframes fade{to{opacity:0}}
+
+/* 第 4 幕：同一張信紙的兩頁。招牌、紙邊由 Canvas 產生（--wood／--paper） */
+.letter{position:relative;margin:34px 0 0;padding:44px 10px 16px;border:8px solid transparent;border-image:var(--paper) 8 fill/16px/0 repeat}
+.sign{position:absolute;left:50%;top:-42px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 4px);height:60px;padding:0 18px 0 10px;
+  background:var(--woodTile) 0 0/64px 64px;box-shadow:inset 0 0 0 2px var(--gold0),inset 0 0 0 4px var(--wood0),
+   -2px 0 0 var(--gold2),2px 0 0 var(--gold2),0 -2px 0 var(--gold2),0 2px 0 var(--gold),
+   -4px 0 0 var(--gold0),4px 0 0 var(--gold0),0 -4px 0 var(--gold0),0 4px 0 var(--gold0),
+   -6px 0 0 var(--night0),6px 0 0 var(--night0),0 -6px 0 var(--night0),0 6px 0 var(--night0)}
+.sign canvas.ico{width:48px;height:48px;flex:none}
+.sign canvas.ico.art{width:64px;height:64px;margin:-8px}
+.sign .t{width:112px;flex:none}
+#seal{margin:14px 4px 0;padding:12px 12px 16px}
+#s4[data-page="1"]:not(.read) #seal{visibility:hidden}
+.wrow{display:flex;align-items:center;gap:12px;min-height:84px}
+.wrow .face{position:relative;width:97px;height:84px;flex:none}
+.wrow .face::before{content:"";position:absolute;left:12px;right:12px;top:18px;bottom:0;background:var(--wood2);box-shadow:0 0 0 2px var(--gold0),0 0 0 4px var(--night0)}
+.wrow .face canvas{position:absolute;left:0;bottom:0;width:97px;height:92px}
+.wrow .say{flex:1;min-width:0}
+#seal .btn{margin:16px 0 0;width:100%}
+#seal .btn.link{margin:10px 0 -8px;min-height:44px}
+#rune,#cta{animation:glow 1.4s steps(1) infinite}
+@keyframes glow{0%,100%{background:var(--gold)}50%{background:#e3bd72}}
+#rune::before,#rune::after,#cta::before,#cta::after,.stars::before,.stars::after{content:"";position:absolute;width:2px;height:2px;top:calc(50% - 2px);
+  box-shadow:0 -2px,0 -4px,0 2px,0 4px,-2px 0,-4px 0,2px 0,4px 0,0 0;color:#fff4df;background:currentColor;animation:tw 1.2s steps(1) infinite}
+#rune::before{left:18px}#rune::after{right:18px;animation-delay:.6s}
+#cta::before{left:clamp(6px,50% - 62px,18px)}#cta::after{right:clamp(6px,50% - 62px,18px);animation-delay:.6s}
+#s4[data-page="2"] #seal{margin-top:30px}
+#s4[data-page="1"] :is(#toCard,#disc,#back,#talk5),#s4[data-page="2"] :is(#rune,#talk4){display:none}
+#disc{margin-top:18px}
+@media (max-width:299px){.wrow .face{width:64px;height:60px}.wrow .face::before{display:none}.wrow .face canvas{width:64px;height:60px}}
+
+#s5{padding-top:14px}
+/* 圖檔為完整 1080×1920（長按儲存的就是整張）；頁面上只裁掉上下留給限動介面的夜空，讓卡片看得清楚 */
+#cardImg{width:min(360px,100% + 16px);height:auto;aspect-ratio:1080/1296;object-fit:cover;object-position:50% 38.5%;margin:0 0 0 50%;transform:translateX(-50%);background:var(--night);
+  -webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
+#saveHint{margin-top:12px}
+#prize{margin:22px 4px 0;padding:18px 14px 20px;background:#25174a;text-align:center}
+#prize::before{content:"";position:absolute;left:calc(50% - 5px);top:-7px;width:10px;height:10px;background:var(--gold2);transform:rotate(45deg);box-shadow:0 0 0 2px var(--gold0),0 0 0 4px var(--night0)}
+.stars{position:relative}.stars::before,.stars::after{color:var(--gold2)}
+.stars::before{left:max(8px,50% - 82px)}.stars::after{left:min(100% - 10px,50% + 80px);animation-delay:.6s}
+#surprise{margin-top:8px}
+#s5 .btn.link{margin-top:14px}#disc5{margin:6px 0 4px}#ctaNote{margin:8px 0 4px}
+/* 第 5 幕固定行動面板：#game 底部預留同高空間（--bar 由 barFit() 量得），最後一行永遠捲得出來 */
+#bar{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;transform:translateX(-50%);z-index:var(--z-ui);padding:8px 10px calc(12px + env(safe-area-inset-bottom));background:var(--night0);box-shadow:0 -2px 0 var(--gold0),0 -4px 0 var(--night0)}
+#game[data-s="5"]{padding-bottom:var(--bar,0px)}
+@media (max-width:299px){#bar{padding-left:4px;padding-right:4px}}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:14px;margin-top:8px;padding:0 4px}
+.acts .btn{width:100%;margin:0;min-height:50px;padding:6px 4px 8px}
+.btn.vio{background:#40278a;box-shadow:inset 0 2px 0 #6440c4,inset 0 -4px 0 #25174a,
+   -2px 0 0 var(--night0),2px 0 0 var(--night0),0 -2px 0 var(--gold0),0 2px 0 var(--gold0)}
+#copyMsg{margin-bottom:6px}
+#urlBox{display:block;width:100%;margin:0 0 8px;padding:8px;font-size:16px;color:var(--night);background:var(--parch);border:2px solid var(--gold);
+  -webkit-user-select:text;user-select:text}
+@keyframes tw{0%{opacity:1}50%{opacity:0}}
+#foot{padding:8px 8px 10px;background:var(--night0)}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-fx);pointer-events:none}
+#crt{position:fixed;inset:0;z-index:var(--z-crt);pointer-events:none;background-size:4px 4px}
+#game[data-s="4"]~#crt{opacity:.3}
+#game[data-s="5"]~#crt{display:none}
+noscript{display:block;padding:40px 20px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.item.off{visibility:hidden}}
+</style>
+</head>
+<body>
+<div id="game" data-s="0">
+  <header id="hud"><div id="hudTitle" class="t"></div><button id="mute" type="button" aria-label="音效開關" aria-pressed="false"><canvas width="16" height="16"></canvas></button></header>
+  <main id="main" tabindex="-1">
+    <div id="view" hidden>
+      <canvas id="cv" width="1280" height="720" aria-hidden="true"></canvas>
+      <h1 id="bigTitle" class="t"></h1>
+      <button id="tapWindow" type="button"></button>
+      <button id="tapLetter" class="wait" type="button"></button>
+    </div>
+    <section id="s1" hidden><div class="panel"><div class="t" id="talk1"></div></div><button class="btn wait" id="enter" type="button"><span class="t"></span></button></section>
+    <section id="s2" hidden><div class="panel" id="talkBox"><div class="who t" id="who2"></div><div class="t" id="talk2"></div></div><button class="btn wait" id="meet" type="button"><span class="t"></span></button><div class="counter" id="counter" hidden></div></section>
+    <section id="s3" hidden><div class="panel"><div class="who t" id="who3"></div><div class="t" id="talk3"></div></div><button class="btn wait" id="open" type="button"><span class="t"></span></button></section>
+    <section id="s4" hidden><article class="letter"><div class="sign"><canvas class="ico" width="48" height="48" aria-hidden="true"></canvas><div class="t" id="lname"></div></div><div class="t" id="ltext"></div></article>
+      <div class="panel" id="seal"><div class="wrow"><div class="face" aria-hidden="true"><canvas id="face" width="194" height="184"></canvas></div><div class="say"><div class="who t" id="who4"></div><div class="t" id="talk4"></div><div class="t wait" id="talk5"></div></div></div>
+        <button class="btn" id="rune" type="button"><span class="t"></span></button><button class="btn wait" id="toCard" type="button"><span class="t"></span></button><button class="btn link" id="back" type="button"><span class="t"></span></button></div>
+      <div class="t" id="disc"></div></section>
+    <section id="s5" hidden>
+      <img id="cardImg" width="1080" height="1920" alt="">
+      <div class="t" id="saveHint"></div>
+      <div class="panel" id="prize"><div class="stars"><div class="t" id="prizeTitle"></div></div><div class="t" id="surprise"></div></div>
+      <button class="btn link" id="replay" type="button"><span class="t"></span></button>
+      <div class="t" id="disc5"></div>
+      <div class="t" id="ctaNote" hidden></div>
+      <div id="bar"><div role="status"><div class="t" id="copyMsg" hidden></div></div><input id="urlBox" readonly hidden aria-label="遊戲網址">
+        <div class="t" id="ctaGuide"></div><div class="t" id="ctaInvite"></div>
+        <div class="acts"><button class="btn vio" id="copy" type="button"><span class="t"></span></button><a class="btn" id="cta" rel="noopener noreferrer"><span class="t"></span></a></div></div>
+    </section>
+  </main>
+  <footer id="foot"><div class="t" id="copyr"></div></footer>
+  <canvas id="fx" hidden aria-hidden="true"></canvas>
+</div>
+<div id="crt" aria-hidden="true"></div>
+<noscript>請開啟 JavaScript 進入魔法屋。</noscript>
+<script>
+(()=>{'use strict';
+/* ═══════════ 1. 設定：內建預設值（與 config.json 同內容）＋ 同站覆寫 ═══════════ */
+const DEFAULTS={
+  "siteTitle": "2027 深夜魔法屋占卜",
+  "witchName": "Alys巫",
+  "brandTag": "Alys巫",
+  "copyright": "© Alys巫",
+  "audio": {
+    "enabledByDefault": true,
+    "volume": 0.6
+  },
+  "uiTexts": {
+    "heroTitle": "2027 年，你將迎來什麼驚喜？",
+    "introMessage": "跨年前夕，一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。",
+    "enterButton": "進入魔法屋",
+    "witchGreeting": "你來了，我等你好久了。一年後的你，託我保管了三件信物。至於它們有什麼用途嘛……選一件你最在意的吧！",
+    "witchContinueButton": "查看信物",
+    "windowPrompt": "信物裡藏著未來的記憶。點一下窗邊的微光，放下信物吧。",
+    "windowTransforming": "星光正在將記憶化為文字……",
+    "openLetterButton": "拆開來自未來的信",
+    "runeHint": "咦？信紙上好像還藏著什麼……",
+    "runeButton": "觸摸隱藏印記",
+    "awakenHint": "原來，信物裡還藏著你的力量呢！",
+    "letterBackButton": "← 回看第一頁",
+    "disclaimer": "＊這是大眾占卜，非個人流年解讀。請依自身情況參考。",
+    "toCardButton": "揭曉我的 2027 年度角色",
+    "saveCardHint": "長按圖片，收藏你的年度角色卡。",
+    "surpriseTitle": "你的年度驚喜",
+    "copyLinkButton": "複製遊戲連結",
+    "copySuccessHint": "已複製！分享限動時，記得用連結貼紙貼上遊戲網址。",
+    "ctaGuide": "想知道專屬於你的冒險攻略嗎？",
+    "ctaInvite": "讓 Alys巫 帶你探索 2027 的行動方向。",
+    "ctaButtonText": "了解方案",
+    "replayButton": "再選一件信物",
+    "ctaPendingNote": "（候選版標記：商品頁網址待確認，按鈕暫不跳轉）"
+  },
+  "newYearTexts": {
+    "introMessage": "新年伊始，某個深夜，一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。",
+    "witchGreeting": "你來了，我等你好久了。2027 年底的你，託我保管了三件信物。至於它們有什麼用途嘛……選一件你最在意的吧！"
+  },
+  "card": {
+    "title": "2027・深夜魔法屋",
+    "subtitle": "年度角色卡",
+    "labels": {
+      "role": "職業",
+      "surprise": "年度驚喜",
+      "keyword": "年度關鍵字",
+      "skill": "天賦技能",
+      "mission": "年度任務"
+    },
+    "marginX": 80,
+    "marginTop": 260,
+    "marginBottom": 420,
+    "gap": 16,
+    "frame": 12
+  },
+  "ctaUrl": "https://alice20190226.github.io/alys-2027/services/",
+  "assets": {
+    "exteriorBg": "./assets/backgrounds/bg-01.png",
+    "roomBg": "./assets/backgrounds/bg-02.png",
+    "witchPortrait": "./assets/characters/witch-01.png",
+    "windowBg": "./assets/backgrounds/bg-window-02.png"
+  },
+  "items": [
+    {
+      "id": "book",
+      "name": "遺忘的古籍",
+      "shortDesc": "書頁微微發熱，像是剛被翻閱過。",
+      "iconImage": "./assets/items/item-01.png",
+      "characterImage": "./assets/characters/Mage.png",
+      "cardBg": "./assets/backgrounds/card-mage.png",
+      "accentColor": "#d4a359",
+      "role": "法師",
+      "tags": [
+        "#洞察",
+        "#果斷",
+        "#蛻變"
+      ],
+      "surprise": "覺醒",
+      "surpriseText": "當你不再為了別人的期待而委屈自己，那個在心裡醞釀許久的計畫，終於有機會在 2027 年成為現實。",
+      "keyword": "洞察",
+      "skill": "萬物解析",
+      "skillText": "你能看穿事物的本質，掌握點石成金的魔法。",
+      "mission": "淨化領域",
+      "missionText": "清理不再適合你的事物，為新的可能性騰出空間。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n請不要再為了維持關係和諧而委屈自己。\n\n你習慣替別人著想。即使心裡感到委屈，卻還是會因為過去的情分，選擇留在原地。\n\n但我想告訴你，接下來你會慢慢發現，不用靠自己的犧牲，也能獲得你想要的幸福。\n\n有些關係值得珍惜，有些事情值得繼續投入，但也有一些東西，到了該道別的時刻。\n\n別害怕清理自己的生活。當你願意讓不再適合的事物離開，新的機會才有空間進來。",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n請不要再為了維持關係和諧而委屈自己。\n\n你習慣替別人著想。即使心裡感到委屈，卻還是會因為過去的情分，選擇留在原地。\n\n但我想告訴你，接下來你會慢慢發現，不用靠自己的犧牲，也能獲得你想要的幸福。\n\n有些關係值得珍惜，有些事情值得繼續投入，但也有一些東西，到了該道別的時刻。\n\n別害怕清理自己的生活。當你願意讓不再適合的事物離開，新的機會才有空間進來。",
+      "letter2": "還記得那件你一直很想做，卻遲遲沒有開始的事嗎？\n\n偷偷告訴你，當我們終於鼓起勇氣，拒絕了一件過去總是勉強自己答應的事，意想不到的機會竟然就這麼出現了。\n\n那個曾經只存在於腦海裡的計畫，也終於一步步變成了現實。\n\n我們 2027 年底見！"
+    },
+    {
+      "id": "crystal",
+      "name": "沉睡的水晶",
+      "shortDesc": "深處偶爾閃過一絲微光。",
+      "iconImage": "./assets/items/item-02.png",
+      "characterImage": "./assets/characters/Seer.png",
+      "cardBg": "./assets/backgrounds/card-seer.png",
+      "accentColor": "#7dd3fc",
+      "role": "先知",
+      "tags": [
+        "#直覺",
+        "#感知",
+        "#顯化"
+      ],
+      "surprise": "機遇",
+      "surpriseText": "當你開始相信自己的直覺，勇敢分享心中的想法，你將遇見意想不到的夥伴，為你帶來全新的機會。",
+      "keyword": "共鳴",
+      "skill": "未來預言",
+      "skillText": "你總能比別人早一步，感受到未來的可能。",
+      "mission": "回應召喚",
+      "missionText": "留意內心產生共鳴的訊號，回應那些讓你心動的可能。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n請不要再懷疑自己的直覺了。\n\n我知道你是一個謹慎的人，有時候會擔心自己的想法太主觀。同時，你也很在意別人是否認同自己的選擇。\n\n但接下來你會慢慢發現，某些答案其實一直都在你心裡。\n\n當你願意傾聽自己的聲音，分享那些靈光一現的想法，你將會遇見一群意料之外的好夥伴。",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n請不要再懷疑自己的直覺了。\n\n我知道你是一個謹慎的人，有時候會擔心自己的想法太主觀。同時，你也很在意別人是否認同自己的選擇。\n\n但接下來你會慢慢發現，某些答案其實一直都在你心裡。\n\n當你願意傾聽自己的聲音，分享那些靈光一現的想法，你將會遇見一群意料之外的好夥伴。",
+      "letter2": "你一定想不到，我們後來遇見的好夥伴，以及一段意想不到的合作，竟然是從一次再普通不過的聊天開始的。\n\n所以別急著要求自己一次就找到答案。那些在心中反覆出現的念頭，也許正是值得你回應的召喚。\n\n堅定地前進，你會發現，原來自己的光芒也能照亮別人的道路。\n\n我們 2027 年底見！"
+    },
+    {
+      "id": "potion",
+      "name": "無名的魔藥",
+      "shortDesc": "瓶身繫著微小標籤，散發溫暖的紅光。",
+      "iconImage": "./assets/items/item-03-red.png",
+      "characterImage": "./assets/characters/Hero.png",
+      "cardBg": "./assets/backgrounds/card-hero.png",
+      "accentColor": "#fe6b5c",
+      "role": "勇者",
+      "tags": [
+        "#好奇",
+        "#創造",
+        "#靈感"
+      ],
+      "surprise": "豐盛",
+      "surpriseText": "那些原本只是因為有趣而開始的嘗試，將讓你發現自己意想不到的天賦，甚至開啟人生的另一條主線。",
+      "keyword": "自由",
+      "skill": "英雄光環（被動）",
+      "skillText": "光是做自己，就能讓人感受到你的光芒。",
+      "mission": "開啟支線",
+      "missionText": "放下對既定角色的執著，探索那些讓你感到有趣的新事物。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n接下來，請為自己多製造一點有趣的體驗，好嗎？\n\n先別急著算值不值得。\n\n你一路上累積了不少值得驕傲的成就。我知道，你偶爾也會擔心，放下大家期待的角色，會不會失去原本的光環？\n\n那些掌聲和肯定，並不是因為你滿足了某些條件才擁有。\n\n你本來就值得被愛，所以大膽地放下偶像包袱吧！",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n接下來，請為自己多製造一點有趣的體驗，好嗎？\n\n先別急著算值不值得。\n\n你一路上累積了不少值得驕傲的成就。我知道，你偶爾也會擔心，放下大家期待的角色，會不會失去原本的光環？\n\n那些掌聲和肯定，並不是因為你滿足了某些條件才擁有。\n\n你本來就值得被愛，所以大膽地放下偶像包袱吧！",
+      "letter2": "你一定想不到，某次我們只是抱著「反正好玩，試試看吧！」的心情，竟然意外發現了自己從未察覺的天賦。\n\n更有趣的是，這個原本只是打發時間的小小興趣，後來竟然為我們開啟了一段全新的冒險。\n\n誰說支線任務不能變成主線呢？\n\n我們 2027 年底見！"
+    }
+  ]
+};
+let cfg=DEFAULTS,base=DEFAULTS;
+// 只接受型別相同且非空的值，缺漏或寫錯的欄位自動回到預設
+function merge(d,c){
+  if(Array.isArray(d)){
+    if(!Array.isArray(c)||!c.length)return d;
+    return c.slice(0,3).map((v,i)=>merge(d.find(x=>v&&x.id===v.id)||d[i%d.length],v));
+  }
+  if(d&&typeof d==='object'){
+    if(!c||typeof c!=='object')return d;
+    const o={};for(const k in d)o[k]=merge(d[k],c[k]);return o;
+  }
+  return typeof c===typeof d&&(typeof c!=='string'||c.trim()!=='')?c:d;
+}
+const $=id=>document.getElementById(id);
+const T=k=>cfg.uiTexts[k];
+const copyrightText=()=>cfg.copyright.includes(cfg.brandTag)?cfg.copyright:`© ${cfg.brandTag}`;
+// 兩版文案：台北時間 2027/01/01 00:00 起的「新遊戲」用新年版；只在開局與重選時判斷，一場遊戲中途不換版
+const NEW_YEAR=Date.parse('2027-01-01T00:00:00+08:00');
+function newGame(){const ny=Date.now()>=NEW_YEAR;$('game').dataset.edition=ny?'newyear':'yearend';
+  cfg=ny?{...base,uiTexts:{...base.uiTexts,...base.newYearTexts},items:base.items.map(it=>({...it,letter:it.letterNewYear}))}:base}
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+const wait=(f,ms)=>setTimeout(f,ms);
+
+/* ═══════════ 2. 色票：六個主色各展開成硬階色帶 ═══════════ */
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{a=hex(a);b=hex(b);return toHex(a.map((v,i)=>v+(b[i]-v)*t))};
+const safeHex=(h,d)=>/^#[0-9a-f]{6}$/i.test(h)?h:d;
+const accentRamp=h=>[mix(h,'#0f1221',.86),mix(h,'#0f1221',.66),mix(h,'#0f1221',.4),mix(h,'#0f1221',.16),h,mix(h,'#fff4df',.6)];
+const RAMPS=[null,
+ ['#070914','#0f1221','#191e38','#262d54','#3a4478','#5f6ca6'],          // 1 NIGHT
+ ['#0d0808','#1c1211','#2b1d19','#472e23','#6b452e','#97633a','#c79255'],// 2 WOOD
+ ['#170911','#331019','#4f1824','#6e2230','#96343d','#c25a4e'],          // 3 WINE
+ ['#3a2b2a','#6b5648','#95806b','#bca48a','#e8d8c3','#fff4df'],          // 4 PARCH
+ ['#2b1912','#54331d','#7d5029','#a97839','#d4a359','#f4d58a','#fff4df'],// 5 GOLD
+ ['#130d26','#25174a','#40278a','#6440c4','#8b5cf6','#b79cff','#e9e0ff'],// 6 VIOLET
+ ['#2d1720','#5a3034','#8f5b4c','#c08e70','#e3b995','#f7dcbc'],          // 7 SKIN
+ accentRamp('#7dd3fc')];                                                  // 8 CRYSTAL
+const NIGHT=1,WOOD=2,WINE=3,PARCH=4,GOLD=5,VIOLET=6,SKIN=7,ICE=8,LIT=50; // +LIT = 自體發光，不吃燈光
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
+const hash=(x,y=0)=>{let n=(x*374761393+y*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+
+/* ═══════════ 3. 像素渲染器：材質＋明度緩衝 → 燈光 → 有序抖色 ═══════════ */
+class Buf{
+  constructor(w,h){this.w=w;this.h=h;this.m=new Uint8Array(w*h);this.b=new Float32Array(w*h)}
+  set(x,y,m,b){x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=this.w||y>=this.h)return;
+    const i=y*this.w+x;this.m[i]=m;this.b[i]=typeof b==='function'?b(x,y):b}
+  rect(x,y,w,h,m,b){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.set(x+i,y+j,m,b)}
+  disc(cx,cy,rx,ry,m,b){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){
+    const u=(x-cx)/(rx+.3),v=(y-cy)/(ry+.3);if(u*u+v*v<=1)this.set(x,y,m,b)}}
+  poly(p,m,b){let y0=1e9,y1=-1e9;for(const q of p){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+    for(let y=Math.floor(y0);y<=y1;y++){const xs=[];const yy=y+.5;
+      for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];
+        if((a[1]<=yy)!==(c[1]<=yy))xs.push(a[0]+(yy-a[1])/(c[1]-a[1])*(c[0]-a[0]))}
+      xs.sort((a,c)=>a-c);
+      for(let i=0;i+1<xs.length;i+=2)for(let x=Math.round(xs[i]);x<Math.round(xs[i+1]);x++)this.set(x,y,m,b)}}
+  line(x0,y0,x1,y1,m,b){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;
+    for(let i=0;i<=n;i++)this.set(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),m,b)}
+  add(x,y,w,h,d){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>=0&&j>=0&&i<this.w&&j<this.h)this.b[j*this.w+i]+=d}
+  bake({lights=[],d=.6,outline=null,ramps=RAMPS}={}){
+    const{w,h}=this,c=mk(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),px=[];
+    const R=ramps.map(r=>r&&r.map(hex)),ol=outline&&hex(outline);
+    const put=(i,a)=>{im.data[i*4]=a[0];im.data[i*4+1]=a[1];im.data[i*4+2]=a[2];im.data[i*4+3]=255;px.push([i%w,(i/w)|0,`rgb(${a})`])};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let m=this.m[i];
+      if(!m){if(ol&&((x&&this.m[i-1])||(x<w-1&&this.m[i+1])||(y&&this.m[i-w])||(y<h-1&&this.m[i+w])))put(i,ol);continue}
+      let l=this.b[i];
+      if(m>=LIT)m-=LIT;else for(const q of lights){const dx=x-q[0],dy=y-q[1],t=1-Math.sqrt(dx*dx+dy*dy)/q[2];if(t>0)l+=q[3]*t*Math.sqrt(t)}
+      const r=R[m];put(i,r[Math.max(0,Math.min(r.length-1,Math.floor(l+.5+(bay(x,y)-.5)*d)))])}
+    g.putImageData(im,0,0);c.px=px;return c}
+}
+
+/* ═══════════ 4. 原創像素美術 ═══════════ */
+const memo={};const once=(k,f)=>memo[k]||(memo[k]=f());
+
+const ITEM_ART={
+  book(){const b=new Buf(48,48);
+    b.poly([[9,42],[39,42],[42,45],[12,45]],PARCH,(x,y)=>y&1?3:2);
+    b.rect(38,8,4,36,PARCH,(x)=>x&1?3.6:2.2);
+    b.rect(10,45,33,1,WINE,1.4);b.rect(42,8,1,38,WINE,1.2);
+    b.rect(8,5,31,38,WINE,(x,y)=>3.4-(x-8)/40-(y-5)/60+(hash(x,y)>.9?-.6:0));
+    b.rect(8,5,6,38,WINE,x=>x===8?2:x===13?1:3-(x-9)*.3);
+    b.rect(8,5,31,1,WINE,4.6);
+    for(const y of[10,20,34])b.rect(8,y,6,2,GOLD,(x,yy)=>yy===y?4.4:2.8);
+    for(const[x,y,sx,sy]of[[38,5,-1,1],[38,42,-1,-1],[15,5,1,1],[15,42,1,-1]])
+      for(let i=0;i<7;i++)for(let j=0;j<7-i;j++)b.set(x+i*sx,y+j*sy,GOLD,i===0||j===0?5:3.4);
+    b.disc(26.5,24,9,9,GOLD,(x,y)=>4.8-(x-20+y-16)/12);b.disc(26.5,24,7,7,NIGHT,1.6);
+    b.disc(26,24,5,5,GOLD,5);b.disc(28.5,22.5,4,4,NIGHT,1.6);
+    for(const[x,y]of[[30,21],[32,26],[28,28]])b.set(x,y,PARCH+LIT,5);
+    b.rect(30,20,1,3,PARCH+LIT,5);b.rect(29,21,3,1,PARCH+LIT,5);
+    b.rect(37,21,6,6,GOLD,(x,y)=>y===21?5:3);b.rect(39,23,2,2,WOOD,1);
+    return b.bake({d:.35,outline:'#070914'})},
+  crystal(){const b=new Buf(48,48);
+    b.poly([[7,40],[14,36],[34,35],[42,40],[38,45],[11,45]],NIGHT,(x,y)=>4-(y-35)/4);
+    const prism=(tx,ty,w,by,lean)=>{const L=tx-w-lean*.2,R=tx+w-lean*.2,s=ty+w*1.3;
+      b.poly([[tx,ty],[L,s],[L+lean,by],[tx-w*.3+lean,by+2],[tx-w*.3,s+3]],ICE,(x,y)=>4.4-(y-ty)/26);
+      b.poly([[tx,ty],[tx-w*.3,s+3],[tx-w*.3+lean,by+2],[tx+w*.45+lean,by+1],[tx+w*.45,s+2]],ICE,(x,y)=>3.4-(y-ty)/26);
+      b.poly([[tx,ty],[tx+w*.45,s+2],[tx+w*.45+lean,by+1],[R+lean,by-1],[R,s]],ICE,(x,y)=>2.3-(y-ty)/40);
+      b.line(tx-w*.3,s+3,tx-w*.3+lean,by-1,ICE,5);b.line(tx,ty,tx-w*.3,s+3,ICE,5);b.line(tx-w*.3,s+3,tx+w*.45,s+2,ICE,4.4)};
+    prism(11,19,5,40,5);prism(38,15,5,40,-5);prism(24,2,8.5,41,0);prism(17,29,3.5,43,1);prism(32,28,4,43,-1);
+    b.rect(18,17,1,7,ICE,5);b.rect(19,15,1,3,ICE,5);
+    for(const[x,y]of[[26,24],[24,31],[28,18]]){b.set(x,y,ICE,5);b.set(x+1,y+1,ICE,4)}
+    return b.bake({d:.5,outline:'#070914'})},
+  potion(){const b=new Buf(48,48);
+    b.disc(24,30,15,14,NIGHT,(x,y)=>3.4-(x-10)/16);
+    b.disc(24,30,13,12,WINE,(x,y)=>y<25?1:y<27?5:4.6-Math.hypot(x-20,y-28)/6);
+    b.rect(20,10,9,9,NIGHT,x=>x<22?4.6:x>26?1.6:2.4);b.rect(21,13,7,6,WINE,1);
+    b.rect(18,9,13,3,NIGHT,(x,y)=>y===9?5:3);
+    b.rect(20,3,9,6,WOOD,(x,y)=>5.4-(x-20)*.35+(hash(x,y)>.75?-1.2:0));b.rect(20,3,9,1,WOOD,6);
+    b.rect(19,16,11,2,GOLD,(x,y)=>y===16?5:3);b.line(29,18,33,21,GOLD,3);b.poly([[31,20],[36,19],[42,28],[36,32]],PARCH,(x,y)=>3.4-(y%3===0?1.2:0));
+    for(const[x,y]of[[17,33],[29,31],[23,37],[31,36],[20,29],[26,34],[15,29]])b.set(x,y,PARCH+LIT,5);
+    for(const[x,y]of[[28,35],[19,36]]){b.rect(x,y-1,1,3,GOLD+LIT,6);b.rect(x-1,y,3,1,GOLD+LIT,6)}
+    b.rect(12,25,2,7,PARCH,4.6);b.rect(14,22,2,3,PARCH,5);b.rect(13,33,1,2,PARCH,3.6);
+    return b.bake({d:.55,outline:'#070914'})}
+};
+const envelope=()=>once('env',()=>{const b=new Buf(48,48);
+  b.rect(4,14,41,28,PARCH,(x,y)=>4.3-(y-14)/60+(hash(x,y)>.93?-.7:0));
+  b.poly([[4,42],[24.5,27],[45,42]],PARCH,3.4);
+  b.poly([[4,14],[45,14],[24.5,33]],PARCH,4.7);
+  b.line(4,41,20,29,PARCH,2);b.line(44,41,28,29,PARCH,2);b.line(4,15,24,33,PARCH,1.6);b.line(44,15,25,33,PARCH,1.6);
+  b.rect(4,14,41,1,PARCH,5);b.rect(4,41,41,1,PARCH,1.8);
+  b.disc(24,31,5,5,WINE,(x,y)=>4.6-(x-20+y-27)/5);b.disc(24,31,2,2,WINE,5);b.set(24,31,GOLD,5);
+  return b.bake({d:.3,outline:'#070914'})});
+
+const LAMPS=f=>[[87,146,118,3.1+f],[233,146,118,3.1+f],[160,60,70,.5]];
+function roomBg(f){const b=new Buf(320,180);
+  // 牆板
+  b.rect(0,0,320,180,WOOD,(x,y)=>{const p=(x/16)|0,s=x%16;return .7+hash(p)*.45-(s===0?1.2:s===1?-.5:0)-(hash(x,(y/9)|0)>.88?.5:0)});
+  b.rect(0,0,320,12,WOOD,(x,y)=>y>9?.6:2.2-(hash((x/7)|0,y)>.7?.6:0));
+  for(const x of[20,150,292]){b.poly([[x,12],[x+10,12],[x+10,22],[x+5,28],[x,22]],WOOD,2)}
+  // 圓窗：女巫身後的夜空
+  b.disc(160,86,54,54,WOOD,(x,y)=>Math.hypot(x-160,y-86)>51?1.2:3.1-(y-32)/70);
+  b.disc(160,86,48,48,NIGHT+LIT,(x,y)=>1.1+(y-38)/46);
+  for(let i=0;i<34;i++){const x=115+hash(i,1)*90,y=42+hash(i,2)*56;if(Math.hypot(x-160,y-86)<45)b.set(x,y,i%4?NIGHT+LIT:PARCH+LIT,i%4?5:4)}
+  b.disc(131,66,9,9,PARCH+LIT,(x,y)=>4.6-(x-124)/14);b.disc(128,64,2,2,PARCH+LIT,3);b.disc(134,69,1,1,PARCH+LIT,3);
+  for(let x=112;x<209;x++){const h=6+Math.sin(x/9)*4+Math.sin(x/4)*2;for(let y=118-h;y<136;y++)if(Math.hypot(x-160,y-86)<=48)b.set(x,y,NIGHT+LIT,.6)}
+  for(let i=0;i<2;i++){b.rect(159+i,38,1,97,WOOD,i?1.2:3)}
+  // 層架
+  const shelf=(x0,x1,y,seed)=>{b.rect(x0,y,x1-x0,5,WOOD,(x,yy)=>yy===y?4:yy===y+4?.6:2.4);b.add(x0,y+5,x1-x0,4,-1.3);
+    let x=x0+3,i=seed;while(x<x1-9){const r=hash(i,7),w=4+((hash(i,8)*4)|0),h=14+((hash(i,9)*10)|0);i++;
+      if(r<.68){const m=[WINE,VIOLET,NIGHT,WOOD,WINE,GOLD][(hash(i,3)*6)|0],k=m===GOLD?1.2:m===WOOD?2.2:1.7;
+        b.rect(x,y-h,w,h,m,xx=>k+(xx===x?.9:xx===x+w-1?-1:0));b.rect(x,y-h+3,w,1,GOLD,2.6);b.rect(x,y-5,w,1,GOLD,2.2);x+=w+(r<.1?3:0)}
+      else if(r<.86){const m=[VIOLET,ICE,GOLD][(hash(i,4)*3)|0];b.disc(x+5,y-6,5,5,m,(xx,yy)=>2.6-(xx-x)/5);b.rect(x+4,y-15,3,5,NIGHT,3);b.rect(x+4,y-17,3,2,WOOD,3.5);b.rect(x+2,y-8,1,3,PARCH+LIT,4);x+=13}
+      else{b.disc(x+6,y-7,6,6,PARCH,(xx,yy)=>2.2-(xx-x)/9);b.rect(x+3,y-3,7,3,PARCH,1.6);b.rect(x+3,y-8,2,3,NIGHT,0);b.rect(x+8,y-8,2,3,NIGHT,0);x+=15}}};
+  shelf(2,102,72,11);shelf(2,102,104,31);shelf(2,102,136,57);shelf(218,318,72,83);shelf(218,318,104,104);shelf(218,318,136,142);
+  for(const x of[101,216])b.rect(x,30,4,140,WOOD,xx=>xx===x?3:1.4);
+  // 垂掛的乾燥花草與鑰匙
+  for(const[x,m]of[[112,VIOLET],[124,WINE],[196,GOLD],[207,VIOLET]]){b.line(x,12,x,22,WOOD,3);for(let i=0;i<34;i++)b.set(x-4+hash(i,x)*9,21+hash(i,x+1)*13,m,1+hash(i,x+2)*2)}
+  return b.bake({lights:LAMPS(f),d:.75})}
+const counterArt=()=>once('counter',()=>{const b=new Buf(320,16);
+  b.rect(0,0,320,16,WOOD,(x,y)=>y===0?5.6:y<9?3.9+(hash((x/11)|0,y)>.72?-.7:0)-Math.abs(x-160)/170:y===9?5:y===15?.6:2.1+(hash((x/9)|0,y)>.8?-.6:0));
+  return b.bake({d:.5})});
+function candle(){return once('candle',()=>{const b=new Buf(16,22);b.disc(8,19,7,2,GOLD,(x,y)=>5-(x+y-17)/6);b.rect(5,6,6,12,PARCH,x=>5-(x-5)*.5);b.rect(4,8,1,5,PARCH,4);b.rect(8,4,1,2,WOOD,0);return b.bake({d:.4,outline:'#0d0808'})})}
+
+const witchArt=()=>once('witch',()=>{const b=new Buf(96,96);
+  // 後髮
+  b.poly([[31,40],[65,40],[72,62],[76,86],[66,94],[30,94],[20,86],[24,62]],VIOLET,(x,y)=>.9+(((x+((y/9)|0))%5)===0?.9:0)+(x<48?.25:0));
+  // 斗篷
+  b.poly([[36,68],[60,68],[78,75],[88,84],[92,96],[4,96],[8,84],[18,75]],WINE,(x,y)=>1.9+Math.sin((x-48)/4.4+(y-66)/26*(x<48?-1:1))*.8-Math.abs(x-48)/60);
+  b.poly([[40,72],[56,72],[52,96],[44,96]],NIGHT,(x)=>1.2+(x<48?.3:0));
+  b.line(40,72,44,96,GOLD,3.4);b.line(56,72,52,96,GOLD,2.6);
+  // 頸與立領
+  b.rect(43,60,10,12,SKIN,(x,y)=>y<66?1.2:2.4);
+  b.poly([[29,58],[36,62],[43,74],[40,80],[27,75]],WINE,(x,y)=>3.4-(x-29)/12);
+  b.poly([[67,58],[60,62],[53,74],[56,80],[69,75]],WINE,(x,y)=>2.4+(x-60)/16);
+  b.line(29,58,27,75,GOLD,4);b.line(67,58,69,75,GOLD,3);b.line(27,75,41,81,GOLD,4);b.line(69,75,55,81,GOLD,3);
+  // 臉
+  b.poly([[36,42],[60,42],[61,52],[58,59],[52,65],[48,67],[44,65],[38,59],[35,52]],SKIN,(x,y)=>4.1-(y<47?1.7:y<49?.8:0)-Math.max(0,x-52)/7-Math.max(0,y-62)/5);
+  // 瀏海與側髮
+  b.poly([[33,42],[47,42],[42,47],[38,53],[36,62],[37,74],[33,84],[28,80],[29,60]],VIOLET,(x,y)=>2.1+(((x*2+y)%9)<2?1.1:0)-(y<46?.8:0));
+  b.poly([[63,42],[47,42],[55,46],[59,53],[60,62],[59,74],[63,84],[68,80],[67,60]],VIOLET,(x,y)=>1.7+(((x*2-y+99)%9)<2?1:0)-(y<46?.7:0));
+  // 眼
+  for(const[x,s]of[[40,1],[51,-1]]){b.rect(x,51,6,1,NIGHT+LIT,0);b.set(s>0?x-1:x+6,52,NIGHT+LIT,0);
+    b.rect(x,52,6,4,PARCH+LIT,4);b.rect(x+1,52,4,4,VIOLET+LIT,3);b.rect(x+1,55,4,1,VIOLET+LIT,5);b.rect(x+2,52,2,3,NIGHT+LIT,0);b.rect(x+1,52,1,2,PARCH+LIT,5);
+    b.rect(x+1,56,4,1,SKIN,2.4)}
+  b.set(48,58,SKIN,2.4);b.set(49,58,SKIN,2.2);b.rect(39,58,3,1,SKIN,2.7);b.rect(55,58,3,1,SKIN,3);
+  b.rect(46,61,4,1,WINE,3.6);b.rect(47,62,2,1,WINE,4.8);
+  // 帽：筒身向右折尖
+  b.poly([[28,37],[34,25],[42,12],[53,4],[66,1],[79,6],[84,13],[76,11],[68,11],[64,17],[67,27],[69,37]],VIOLET,(x,y)=>1.8-(x-46)/26+(((x+y*2)%17)<2?-.5:0));
+  b.poly([[53,9],[60,6],[66,8],[60,12]],VIOLET,.5);b.line(40,18,50,15,VIOLET,.6);b.line(58,20,65,18,VIOLET,.4);
+  b.poly([[30,31],[67,31],[69,37],[28,37]],WINE,(x,y)=>3.5-(x-28)/26);b.rect(30,31,38,1,GOLD,3.6);
+  b.disc(48,34,5,5,GOLD,(x,y)=>5-(x-44+y-30)/7);b.disc(50,33,4,4,WINE,2.4);
+  b.rect(83,13,2,3,GOLD,4);b.disc(84,18,2,2,GOLD,(x,y)=>5-(x-82+y-16)/3);
+  b.disc(48,41,42,6,VIOLET,(x,y)=>(y<39?2.4:y<44?1.3:.3)-(x-30)/60);
+  for(let x=7;x<90;x++){let y=35;while(y<47&&b.m[y*96+x]!==VIOLET)y++;if(x<24||x>72)b.set(x,y,VIOLET,x<48?3.8:3)}
+  for(const[x,y]of[[40,22],[56,24],[50,12],[46,27],[63,30],[70,6]])b.set(x,y,GOLD+LIT,5);
+  // 胸針
+  b.disc(48,79,4,4,GOLD,(x,y)=>5-(x-44+y-75)/5);b.disc(48,79,2,2,VIOLET+LIT,4);b.set(47,78,PARCH+LIT,5);
+  return b.bake({lights:[[4,88,74,1.4],[92,88,70,.9]],d:.4,outline:'#070914'})});
+
+const exteriorArt=()=>once('ext',()=>{const b=new Buf(320,180);
+  b.rect(0,0,320,180,NIGHT,(x,y)=>.7+y/62);
+  for(let i=0;i<150;i++){const y=hash(i,5)*110;b.set(hash(i,4)*320,y,i%7?NIGHT:PARCH,i%7?3.4+hash(i,6)*2:4)}
+  b.disc(226,76,17,17,PARCH,(x,y)=>4.7-(x-214+y-64)/30);b.disc(220,72,4,3,PARCH,3);b.disc(231,82,3,3,PARCH,3);b.disc(229,69,1.5,1.5,PARCH,3.2);
+  const ridge=(y0,a,f,m,l,s)=>{for(let x=0;x<320;x++){const y=y0+Math.sin(x/f+s)*a+Math.sin(x/(f*.37)+s)*a*.4;b.rect(x,y,1,180-y,m,l)}};
+  ridge(122,9,41,NIGHT,2.6,1);ridge(136,7,27,NIGHT,1.5,4);
+  const pine=(x,y,h,l)=>{for(let j=0;j<h;j++){const k=j%7,w=(j/h*h*.24)+k*.6;b.rect(x-w,y-h+j,w*2+1,1,NIGHT,xx=>l+(k<2&&xx<x+1?1.6:0))}};
+  [[70,150,40],[84,156,52],[100,152,36],[224,152,44],[240,158,58],[258,152,40],[52,158,50],[276,158,54],[20,158,58],[36,154,40],[300,156,46]].forEach(p=>pine(...p,.5));
+  // 雪地
+  for(let x=0;x<320;x++){const y=152+Math.sin(x/30)*3+Math.sin(x/11)*1.2;b.rect(x,y,1,180-y,NIGHT,(xx,yy)=>5-(yy-y)/9-Math.abs(x-160)/90)}
+  // 歪歪的魔法屋
+  b.poly([[128,102],[190,102],[186,158],[131,158]],WOOD,(x,y)=>2.5+(y%7===0?-1.3:0)+(hash((x/13)|0,(y/7)|0)-.5)*.7-(x-128)/60);
+  b.poly([[116,106],[136,78],[148,56],[154,40],[168,31],[163,44],[172,66],[186,86],[204,106]],WINE,(x,y)=>3.3-(x-118)/40+((y%6===0||(x+((y/6)|0)*4)%8===0)?-1:0));
+  b.poly([[116,106],[204,106],[202,110],[118,110]],WOOD,(x,y)=>y===106?4:1);
+  b.poly([[116,105],[126,92],[131,92],[122,105]],NIGHT,5);b.poly([[136,78],[142,68],[144,72],[140,80]],NIGHT,5);
+  b.poly([[186,86],[190,91],[186,95],[181,88]],NIGHT,4.4);
+  b.rect(180,66,9,24,WOOD,(x,y)=>2.6-(x-180)/6+(y%5===0?-1:0));b.rect(178,63,13,4,NIGHT,5);
+  // 側塔
+  b.rect(188,118,22,40,WOOD,(x,y)=>1.9+(y%7===0?-1:0)-(x-188)/26);b.poly([[183,120],[199,92],[215,120]],VIOLET,(x,y)=>2.6-(x-186)/16+(y%6===0?-.8:0));b.rect(183,119,33,3,NIGHT,4.6);
+  const win=(x,y,w,h)=>{b.rect(x-2,y-2,w+4,h+4,WOOD,.6);b.rect(x,y,w,h,GOLD+LIT,(xx,yy)=>5.2-(yy-y)/h*1.6);b.rect(x+(w>>1),y,1,h,WOOD,.6);b.rect(x,y+(h>>1),w,1,WOOD,.6);b.rect(x-3,y+h+2,w+6,2,NIGHT,5)};
+  win(136,118,13,14);win(172,118,10,14);win(196,128,7,9);
+  b.disc(158,88,7,7,WOOD,.6);b.disc(158,88,5,5,GOLD+LIT,5);b.rect(158,83,1,11,WOOD,.6);b.rect(153,88,11,1,WOOD,.6);
+  b.rect(152,128,16,30,WOOD,.5);b.disc(160,128,8,6,WOOD,.5);b.rect(154,128,12,30,WINE,(x)=>2.6+(x%4===0?-1.2:0));b.disc(160,128,6,5,WINE,2.6);b.disc(160,130,2,2,GOLD+LIT,5);b.rect(163,143,2,2,GOLD,5);
+  b.poly([[152,158],[168,158],[186,180],[136,180]],GOLD,(x,y)=>2.6-(y-158)/14-Math.abs(x-160)/16);
+  b.rect(148,132,3,5,GOLD+LIT,5);b.rect(147,130,5,2,WOOD,1);
+  return b.bake({lights:[[160,150,76,1.5],[149,134,24,1.2]],d:.8})});
+
+const windowArt=()=>once('win',()=>{const b=new Buf(320,180),sky=new Uint8Array(320*180);
+  b.rect(0,0,320,180,WOOD,(x,y)=>{const p=(x/18)|0,s=x%18;return .9+hash(p,3)*.4-(s===0?1.3:s===1?-.5:0)-(hash(x,(y/8)|0)>.9?.4:0)});
+  b.disc(160,66,58,58,WOOD,(x,y)=>Math.hypot(x-160,y-66)>55?.6:3.4-(y-8)/70);b.rect(102,66,117,72,WOOD,x=>x<105||x>215?.6:2.8);
+  const pane=(x,y)=>(y<=66?Math.hypot(x-160,y-66)<=50:x>=110&&x<=210)&&y<134&&y>=16;
+  for(let y=0;y<180;y++)for(let x=0;x<320;x++)if(pane(x,y)){sky[y*320+x]=1;b.set(x,y,NIGHT+LIT,.9+y/58)}
+  const P=(x,y,m,l)=>{if(pane(x|0,y|0))b.set(x,y,m,l)};
+  for(let i=0;i<70;i++)P(110+hash(i,21)*100,16+hash(i,22)*86,i%5?NIGHT+LIT:PARCH+LIT,i%5?5:4);
+  b.disc(187,48,12,12,PARCH+LIT,(x,y)=>4.8-(x-178+y-40)/24);b.disc(183,45,3,2,PARCH+LIT,3);b.disc(190,53,2,2,PARCH+LIT,3);
+  for(let x=110;x<=210;x++){const y=112+Math.sin(x/12)*5+Math.sin(x/5)*2;for(let j=y|0;j<134;j++)P(x,j,NIGHT+LIT,j-y<1?4:2.2);
+    const y2=122+Math.sin(x/8+2)*4;for(let j=y2|0;j<134;j++)P(x,j,NIGHT+LIT,j-y2<1?5:3.4)}
+  for(const[x,h]of[[118,30],[127,22],[204,32],[195,20]])for(let j=0;j<h;j++){const w=j*.22+(j%6)*.5;for(let i=-w;i<=w;i++)P(x+i,128-h+j,NIGHT+LIT,j%6<1?3:.5)}
+  b.rect(159,16,3,118,WOOD,(x)=>x===159?4:2);b.rect(110,82,101,3,WOOD,(x,y)=>y===82?4:2);
+  for(let y=0;y<180;y++)for(let x=158;x<164;x++)if(sky[y*320+x]&&b.m[y*320+x]===WOOD)sky[y*320+x]=0;
+  for(let x=0;x<320;x++)for(let y=82;y<85;y++)sky[y*320+x]=0;
+  // 窗簾
+  const cur=(x0,x1,dir)=>{for(let y=6;y<150;y++){const t=y<96?0:(y-96)/54,k=Math.min(8,Math.sqrt(Math.max(0,Math.abs(y-96)-2))*1.35);
+    const a=dir>0?x0:x1-(x1-x0)*(.62+k/22),e=dir>0?x0+(x1-x0)*(.62+k/22):x1;for(let x=a;x<e;x++)b.set(x,y,WINE,2.1+Math.sin(x/2.6)*1.1)}
+    const tx=dir>0?x0:x1-30;b.rect(tx,94,30,4,GOLD,(x,y)=>y===94?4:2.6)};
+  cur(66,112,1);cur(208,254,-1);
+  b.rect(54,3,212,4,GOLD,(x,y)=>y===3?4.4:2.4);b.disc(54,5,4,4,GOLD,3.6);b.disc(266,5,4,4,GOLD,3.6);
+  // 窗台
+  b.rect(90,134,140,5,WOOD,(x,y)=>y===134?6:4.4+(hash((x/8)|0,y)>.7?-.6:0));b.rect(94,139,132,9,WOOD,(x,y)=>y===147?.4:2.6);b.add(94,148,132,5,-1);
+  b.rect(198,129,26,5,VIOLET,(x,y)=>y===129?3.4:2);b.rect(200,125,22,4,WINE,(x,y)=>y===125?4:2.8);b.rect(218,126,3,2,GOLD,4);b.rect(201,130,3,3,GOLD,4);
+  b.rect(0,166,320,14,WOOD,(x,y)=>y===166?3.4:1.6+(x%26===0?-1.2:0));
+  const c=b.bake({lights:[[106,122,90,2.6],[187,60,120,.7]],d:.75});c.sky=sky;return c});
+
+/* 熱替換 PNG：載入成功才取代程式繪圖，失敗自動維持原圖 */
+const ART={},WANT={};
+function loadArt(){
+  const get=(k,src,n=0)=>{delete ART[k];WANT[k]=src;if(!src)return;const im=new Image();
+    const done=ok=>{if(WANT[k]!==src)return;if(ok&&im.naturalWidth)ART[k]=im;else if(!ART[k]&&n<2)wait(()=>{if(WANT[k]===src&&!ART[k])get(k,src,n+1)},n?1500:400);repaint(k)}; // 舊設定較晚載完時不覆蓋新設定
+    im.onload=()=>done(true);im.onerror=()=>done(false);im.src=src};
+  get('ext',cfg.assets.exteriorBg);get('room',cfg.assets.roomBg);get('witch',cfg.assets.witchPortrait);get('window',cfg.assets.windowBg);
+  cfg.items.forEach((it,i)=>{get('item'+i,it.iconImage);get('char'+i,it.characterImage);get('cbg'+i,it.cardBg)});
+}
+const KEYS=Object.keys(ITEM_ART);
+const builtIn=i=>{const id=cfg.items[i].id,k=ITEM_ART[id]?id:KEYS[i%3];return once('it_'+k,ITEM_ART[k])};
+const itemArt=i=>ART['item'+i]||builtIn(i);
+const blit=(g,im,x,y,w,h)=>{g.imageSmoothingEnabled=false;g.drawImage(im,x,y,w,h)};
+// 素材晚到或失敗：目前這一幕立即重繪
+function repaint(k){last=0;if((k==='char'+pick||k==='cbg'+pick)&&cur===5)return paintCard();if(k==='witch'&&cur===4)return paintFace();if(!k.startsWith('item'))return;paintIcons();
+  if(+k.slice(4)!==pick)return;if(cur===4)paintIcon(headIcon(),pick);if(cur===5)paintCard()}
+// 直式背景：整數倍等比鋪滿場景，窗台（高度 76%）對齊櫃檯；320×180 橫式素材維持原規格
+function drawRoom(im){const w=im.naturalWidth,h=im.naturalHeight;if(w>h)return blit(G,im,0,0,320,180);
+  const s=Math.max(1,Math.ceil($('view').clientWidth/w))/2;R('#0d0808',0,0,320,180);blit(G,im,160-w*s/2,164-Math.round(h*.762)*s,w*s,h*s)}
+// 屋外圖的星位（320×180 座標）：只落在夜空，避開月亮、煙囪煙、標題、屋頂與樹；最後 4 顆在鏡像補邊區
+const SKY=[[71,6],[83,24],[165,3],[201,7],[213,24],[226,13],[241,25],[250,6],[109,61],[61,9],[57,24],[258,17],[270,27]];
+// 屋外圖（256×256）：1 素材像素 = 1.5 CSS 像素，貼齊底部；比圖寬的螢幕用左右鏡像補邊
+function drawBackdrop(im){const w=im.naturalWidth*.75,h=im.naturalHeight*.75,x=160-w/2,y=180-h;
+  for(const e of[x,x+w]){G.save();G.translate(e,0);G.scale(-1,1);blit(G,im,e===x?0:-w,y,w,h);G.restore()}blit(G,im,x,y,w,h)}
+// 窗景（256×256）共用座標：素材第 (px,py) 像素畫在場景 (64+px×.75, py×.75−12)；窗戶中軸＝畫面中軸＝x 160
+const winPx=(im,sx,sy,sw,sh,dx=sx,dy=sy,dw=sw,dh=sh)=>G.drawImage(im,sx,sy,sw,sh,64+dx*.75,dy*.75-12,dw*.75,dh*.75);
+// 正方形畫布：場景 x 64–256、y −12–180，剛好是整張窗景；其他幕維持 320×180
+function stage(sq){if((cv.width===768)===sq)return;cv.width=sq?768:1280;cv.height=sq?768:720;G.setTransform(4,0,0,4,sq?-256:0,sq?48:0);G.imageSmoothingEnabled=false;$('view').classList.toggle('sq',sq)}
+// 四片玻璃（場景座標）：上緣逐欄避開燈串與星星吊飾，右下避開古籍；雪只落在這裡
+const windowGlass=()=>once('glass',()=>{const m=new Uint8Array(57600),f=(x0,y0,x1,y1,v)=>{for(let y=y0;y<y1;y++)m.fill(v,y*320+x0,y*320+x1)};
+  for(const[x0,top]of[[103,'000169999964556666666777eeeeee7776666666557999996100'],[165,'0001888886333444445555bbbbbb55554444433333688888500f']]){[...top].forEach((c,i)=>f(x0+i,12+parseInt(c,36),x0+i+1,75,1));f(x0,84,x0+top.length,148,1)}
+  f(193,138,217,148,0);return m});
+// 燭火：只搬動原圖火焰自己的像素（焰尖 5×6），底色取自旁邊的木牆，不另外畫火焰
+const TIP=[[0,0],[0,-1],[-1,0],[0,0],[1,0],[0,-1],[0,1],[0,0],[-1,0],[0,-1],[1,0],[0,1]];
+function windowFlame(im,t){const[dx,dy]=TIP[((t/150)|0)%TIP.length];if(!dx&&!dy)return;
+  if(dy<0)return winPx(im,35,193,5,6,35,192); // 焰尖拉高 1 像素
+  winPx(im,31,190,1,1,35,193,5,dy?5:4); // 清掉焰尖
+  dy?winPx(im,35,193,5,5,35,194):winPx(im,35,193,5,4,35+dx,193)} // 縮低或左右偏 1 像素
+// 燭光：把燭火附近的木頭用原圖自己疊亮一點，邊緣用抖色，分三圈；不碰玻璃、蠟燭本體與其他區域，火焰後方改疊牆色
+const windowGlow=im=>im.glow||(im.glow=[54,40,27].map(r=>{const c=mk(110,105),g=c.getContext('2d');
+  for(let y=0;y<105;y++)for(let x=0;x<110;x++){const py=y+140,sill=py>=216,fire=px=>px>34&&px<40&&py>192&&py<206;
+    if(x>=50&&!sill||x>30&&x<45&&py>205&&py<237||x>24&&x<51&&py>225&&py<237||Math.hypot((x-37)*(sill?.62:1),py-200)+bay(x,y)*9>r)continue;fire(x)?g.drawImage(im,31,190,1,1,x,y,1,1):g.drawImage(im,x,py,1,1,x,y,1,1)}return c}));
+function drawWindow(im,t){blit(G,im,64,-12,192,192);windowFlame(im,t);const n=[1,2,1,3,2,1,2,3,2,0,1,2,3,1][((t/190)|0)%14];
+  G.save();G.globalCompositeOperation='lighter';G.globalAlpha=.055;for(let i=0;i<n;i++)winPx(windowGlow(im)[i],0,0,110,105,0,140);G.restore()}
+// 立繪：1 素材像素 = 1 CSS 像素，腰部以下由櫃檯遮住；96×96 素材維持原規格
+function drawWitch(im,bob){const w=im.naturalWidth,h=im.naturalHeight;if(w<=96)return blit(G,im,112,74+bob,96,96);blit(G,im,160-w/4,164-h*.39+bob,w/2,h/2)}
+const drawItem=(i,y)=>{const s=ART['item'+i]?64:48;blit(G,itemArt(i),160-s/2,Math.round(y)-s/2,s,s)};
+
+/* ═══════════ 5. 像素字：系統字型 → 1-bit 點陣，含避頭尾斷行 ═══════════ */
+const FONT='"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei","Heiti TC",sans-serif';
+const pad=mk(96,96),pg=pad.getContext('2d',{willReadFrequently:true});
+const glyphs=new Map();
+const isEmoji=ch=>ch.codePointAt(0)>=0x1F000||/\uFE0F/.test(ch);
+const chars=s=>{const o=[];for(const c of Array.from(s))if(o.length&&/[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/u.test(c))o[o.length-1]+=c;else o.push(c);return o};
+const fontOf=(s,w)=>`${w} ${s}px ${FONT}`;
+function glyph(ch,size,wt){
+  const k=size+'|'+wt+'|'+ch;let q=glyphs.get(k);if(q)return q;
+  pg.font=fontOf(size,wt);const w=ch===' '?Math.round(size*.28):Math.max(1,Math.round(pg.measureText(ch).width));
+  q={w,runs:[]};
+  if(ch!==' '){const W=Math.min(96,w+4),H=Math.min(96,Math.ceil(size*1.3));
+    pg.clearRect(0,0,96,96);pg.fillStyle='#fff';pg.textBaseline='alphabetic';pg.fillText(ch,1,Math.round(size*.9));
+    const d=pg.getImageData(0,0,W,H).data,em=isEmoji(ch);
+    for(let y=0;y<H;y++)for(let x=0;x<W;){const i=(y*W+x)*4;
+      if(d[i+3]<(em?140:104)){x++;continue}
+      if(em){q.runs.push([x-1,y,1,`rgb(${[0,1,2].map(n=>Math.min(255,Math.round(d[i+n]/36)*36))})`]);x++}
+      else{const s=x;while(x<W&&d[(y*W+x)*4+3]>=104)x++;q.runs.push([s-1,y,x-s])}}}
+  glyphs.set(k,q);return q}
+// 防指紋瀏覽器會讓讀回的像素變成亂數 → 自檢失敗就改用一般文字，保證可讀
+const PIX=(()=>{try{const ink=glyph('口',20,500).runs.reduce((a,r)=>a+r[2],0);pg.clearRect(0,0,96,96);
+  const d=pg.getImageData(0,0,40,40).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>60)n++;return ink>15&&ink<220&&n===0}catch(e){return false}})();
+const NOSTART='，。、！？；：」』）》】…—～,.!?;:)%→',NOEND='「『（《【(';
+function wrapPara(s,W,size,wt){
+  const units=[];let glue=false;
+  for(const ch of chars(s)){const w=glyph(ch,size,wt).w,last=units[units.length-1];
+    const latin=/[A-Za-z0-9@._\-]/.test(ch);
+    if(last&&(glue||NOSTART.includes(ch)||(latin&&last.latin)))last.g.push([ch,w]),last.w+=w,last.latin=latin;
+    else units.push({g:[[ch,w]],w,latin,sp:ch===' '});
+    glue=NOEND.includes(ch)}
+  const lines=[];let cur=[],cw=0;
+  const push=()=>{while(cur.length&&cur[cur.length-1][0]===' ')cw-=cur.pop()[1];if(cur.length)lines.push({g:cur,w:cw});cur=[];cw=0};
+  for(const u of units){
+    if(cw+u.w>W&&cur.length)push();
+    if(u.sp&&!cur.length)continue;
+    if(u.w>W){for(const c of u.g){if(cw+c[1]>W&&cur.length)push();cur.push(c);cw+=c[1]}}
+    else{cur.push(...u.g);cw+=u.w}}
+  push();return lines}
+function flow(str,W,o){
+  const{size,wt=500,lh=Math.round(size*1.4),balance}=o,out=[];let y=0;
+  for(const p of str.split('\n')){
+    if(!p.trim()){y+=Math.round(lh*.5);continue}
+    let L=wrapPara(p,W,size,wt);
+    if(balance&&L.length>1&&(balance!=='orphan'||L[L.length-1].g.length<4)){let lo=Math.ceil(W/2),hi=W;while(lo<hi){const m=(lo+hi)>>1;if(wrapPara(p,m,size,wt).length<=L.length)hi=m;else lo=m+1}L=wrapPara(p,hi,size,wt)}
+    for(const l of L){l.y=y;y+=lh;out.push(l)}}
+  return{lines:out,h:y,lh,w:Math.max(0,...out.map(l=>l.w))}}
+function drawFlow(g,F,X,Y,W,o,from=0,to=1e9){
+  const{size,wt=500,color='#e8d8c3',color2,shadow,outline,align='left'}=o,off=Math.floor((F.lh-size*1.16)/2);let n=0;
+  for(const l of F.lines){let x=X+(align==='center'?Math.floor((W-l.w)/2):0);
+    for(const[ch,w]of l.g){
+      if(n>=from&&n<to){const q=glyph(ch,size,wt),y=Y+l.y+off;
+        const pass=(dx,dy,c)=>{g.fillStyle=c;for(const r of q.runs)g.fillRect(x+r[0]+dx,y+r[1]+dy,r[2],1)};
+        if(!PIX){g.font=fontOf(size,wt);g.textBaseline='alphabetic';g.fillStyle=color;g.fillText(ch,x,y+Math.round(size*.9))}
+        else{if(outline)for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1],[1,2],[0,2]])pass(a,b,outline);
+          if(shadow)pass(1,1,shadow);
+          for(const r of q.runs){g.fillStyle=r[3]||(color2&&r[1]>size*.52?color2:color);g.fillRect(x+r[0],y+r[1],r[2],1)}}}
+      x+=w;n++}}
+  return n}
+const live=new Set();
+function layout(el){const o=el._o,W=Math.floor(el.clientWidth/(o.scale||1));if(W<8)return;
+  if(!PIX){el.style.cssText+=`;font-size:${o.size*(o.scale||1)}px;line-height:1.5;color:${o.color||'#e8d8c3'};text-align:${o.align||'left'};white-space:pre-line`;return}
+  const F=el._f=flow(el._s,W-2,o),c=el._c,s=o.scale||1;c.width=W;c.height=F.h+2;c.style.width=W*s+'px';c.style.height=(F.h+2)*s+'px';
+  drawFlow(c.getContext('2d'),F,1,0,W-2,o,0,el._n)}
+function put(el,str,o){
+  el._s=str;el._o=o;el._n=1e9;el.textContent='';
+  if(PIX){const a=document.createElement('span');a.className='sr';a.textContent=str;el._c=mk(1,1);el._c.setAttribute('aria-hidden','true');el.append(a,el._c)}
+  else{el._a=document.createElement('span');el._b=document.createElement('span');el._b.className='rest';el._a.textContent=str;el.append(el._a,el._b)}
+  live.add(el);layout(el)}
+const reveal=(el,n)=>{const p=el._n;el._n=n;
+  if(!PIX){const c=chars(el._s);el._a.textContent=c.slice(0,n).join('');el._b.textContent=c.slice(n).join('');return}
+  if(el._f)drawFlow(el._c.getContext('2d'),el._f,1,0,el._c.width-2,el._o,Math.min(p,n),n)};
+
+let typing=null;
+function typeTo(el,str,o,ms,done){
+  stopTyping();put(el,str,o);
+  const seq=PIX&&el._f?el._f.lines.flatMap(l=>l.g.map(q=>q[0])):chars(str),N=seq.length;
+  if(RM){done&&done();return}
+  if(PIX){el._n=0;layout(el)}else reveal(el,0);
+  let n=0,id;const me=typing={end(){clearTimeout(id);if(typing===me)typing=null;reveal(el,1e9);done&&done()}};
+  const step=()=>{if(typing!==me)return;reveal(el,++n);const ch=seq[n-1];
+    if(n>=N)return me.end();
+    if(n%2&&!' ，。、…'.includes(ch))Snd.blip();
+    id=wait(step,'，。！？…、—'.includes(ch)?ms*3.4:ms)};
+  id=wait(step,ms)}
+function stopTyping(){typing=null}
+
+/* ═══════════ 6. 8-bit 音效：全部由振盪器即時合成 ═══════════ */
+const Snd={ctx:null,out:null,on:true,
+  unlock(){try{
+      const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+      if(!this.ctx){this.ctx=new A();this.out=this.ctx.createGain();this.apply();this.out.connect(this.ctx.destination);
+        const s=this.ctx.createBufferSource();s.buffer=this.ctx.createBuffer(1,1,22050);s.connect(this.out);s.start(0)}
+      if(this.ctx.state!=='running'){const p=this.ctx.resume();p&&p.catch&&p.catch(()=>{})}
+    }catch(e){this.ctx=null}},
+  apply(){if(this.out)this.out.gain.value=this.on?Math.max(0,Math.min(1,cfg.audio.volume)):0},
+  tone(f,at,len,type='square',v=.3,to=0){const c=this.ctx;if(!c||!this.on||c.state==='closed')return;try{
+      const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.linearRampToValueAtTime(to,t+len);
+      g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v*.55,t+len*.4);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g);g.connect(this.out);o.start(t);o.stop(t+len+.02)}catch(e){}},
+  noise(at,len,v=.2,step=6){const c=this.ctx;if(!c||!this.on)return;try{const n=Math.floor(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let h=0;
+      for(let i=0;i<n;i++){if(i%step===0)h=Math.random()*2-1;d[i]=h*(1-i/n)}const s=c.createBufferSource(),g=c.createGain();g.gain.value=v;s.buffer=b;s.connect(g);g.connect(this.out);s.start(c.currentTime+at)}catch(e){}},
+  blip(){this.tone(cur===4?392:cur===1?587:494+((Math.random()*3)|0)*28,0,.035,'square',.13)},
+  click(){this.tone(330,0,.05,'square',.25);this.tone(494,.05,.07,'square',.25)},
+  pick(){[784,988,1175,1568,1976].forEach((f,i)=>this.tone(f,i*.07,.16,i%2?'triangle':'square',.2))},
+  magic(){for(let i=0;i<20;i++)this.tone([262,330,392,494,587][i%5]*(1+((i/5)|0)*.5),i*.09,.12,i%2?'square':'triangle',.13+i*.004);this.noise(0,1.7,.05,14);[1047,1319,1568,2093].forEach((f,i)=>this.tone(f,1.85+i*.06,.4,'triangle',.26))},
+  paper(){this.noise(0,.09,.3,3);this.noise(.11,.16,.24,5);this.tone(523,.2,.12,'triangle',.25);this.tone(784,.3,.2,'triangle',.25)},
+  card(){[523,659,784,1047].forEach((f,i)=>this.tone(f,i*.1,i===3?.5:.12,'square',.2));this.tone(262,0,.35,'triangle',.3);this.tone(392,.3,.5,'triangle',.3)}};
+for(const e of['touchend','click','keydown'])addEventListener(e,()=>Snd.unlock(),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{const c=Snd.ctx;if(!c)return;try{const p=document.hidden?c.suspend():c.resume();p&&p.catch&&p.catch(()=>{})}catch(e){}});
+function paintMute(){const g=$('mute').firstChild.getContext('2d');g.clearRect(0,0,16,16);g.fillStyle=Snd.on?'#d4a359':'#6b452e';
+  g.fillRect(1,6,3,4);[[4,5,6],[5,4,8],[6,3,10],[7,2,12]].forEach(([x,y,h])=>g.fillRect(x,y,1,h));
+  if(Snd.on){g.fillRect(10,6,1,4);g.fillRect(12,4,1,8);g.fillRect(11,3,1,1);g.fillRect(11,12,1,1);g.fillRect(14,2,1,12)}
+  else{g.fillStyle='#c25a4e';for(let i=0;i<5;i++){g.fillRect(10+i,6+i,1,1);g.fillRect(14-i,6+i,1,1)}}
+  $('mute').setAttribute('aria-pressed',String(!Snd.on))}
+
+/* ═══════════ 7. 場景動畫 ═══════════ */
+const cv=$('cv'),G=cv.getContext('2d');G.imageSmoothingEnabled=false;G.scale(4,4); // 座標仍是 320×180，底層 4 倍以保留 PNG 原生像素
+
+let cur=0,born=0,pick=-1,phase='',phaseAt=0,parts=null,busy=false,epoch=0;
+const R=(c,x,y,w=1,h=1)=>{G.fillStyle=c;G.fillRect(Math.floor(x),Math.floor(y),w,h)};
+const star=(x,y,k,c='#fff4df')=>{if(k>0)R(c,x,y);if(k>1){R(c,x-1,y,3,1);R(c,x,y-1,1,3)}if(k>2){R(c,x-2,y,5,1);R(c,x,y-2,1,5)}};
+const flame=(x,y,t)=>{const k=((t/110)|0)%4,s=[0,1,0,-1][k];R('#a97839',x-2,y-4,5,5);R('#d4a359',x-1+(k&1),y-7,3,8);R('#f4d58a',x-1,y-4,3,4);R('#fff4df',x,y-3,1,3);R('#d4a359',x+s,y-8,1,2)};
+const snow=(t,n,x0,x1,y0,y1,mask)=>{for(let i=0;i<n;i++){const sp=9+hash(i,40)*14,y=y0+((hash(i,41)*(y1-y0)+t/1000*sp)%(y1-y0)),x=x0+((hash(i,42)*(x1-x0)+Math.sin(t/900+i)*4+(x1-x0))%(x1-x0));
+  if(!mask||mask[(y|0)*320+(x|0)])R(i%3?'#5f6ca6':'#e8d8c3',x,y)}};
+function setPhase(p){phase=p;phaseAt=performance.now()}
+const VIEW={
+  1(t){stage(false);const ext=ART.ext;ext?drawBackdrop(ext):blit(G,exteriorArt(),0,0,320,180);
+    if(ext)SKY.forEach(([x,y],i)=>{const k=((t/420+i*1.7)|0)%7;star(x,y,k?1:2,k<4?'#7f8bc4':'#4a5590')}); // 低強度微閃
+    else for(let i=0;i<9;i++)star(70+hash(i,50)*180,6+hash(i,51)*62,((t/260+i*2)|0)%7===0?2:((t/260+i*2)|0)%7<3?1:0);
+    if(!ext)for(let i=0;i<6;i++){const q=((t/2600+i/6)%1);const s=2+q*5|0;R(q<.4?'#5f6ca6':q<.75?'#3a4478':'#262d54',184+Math.sin(q*6+i)*3+q*12,60-q*34,s,s)}
+    snow(t,46,40,280,0,170);
+    // 未來來訊：一封小信拖著星塵飛向煙囪屋
+    const q=Math.min(1,t/1500),e=1-(1-q)*(1-q),pos=e=>[268-e*112+Math.sin(e*7)*9+(ext?e*9:0),18+e*96-Math.sin(e*3.1)*30+(ext?e*45:0)]; // 新屋外圖：信封與星塵一起落在門前石板路
+    for(let i=1;i<9;i++){const p=pos(Math.max(0,e-i*.035));if(q<1||!ext&&i<2)star(p[0]+8+hash(i,(t/90)|0)*5,p[1]+6+hash(i+9,(t/90)|0)*5,i<4?2:1,i%2?'#f4d58a':'#b79cff')}
+    const p=pos(e),y=p[1]+(q>=1?[0,1,2,1][((t/220)|0)%4]:0);G.drawImage(envelope(),0,10,48,36,Math.round(p[0])-8,Math.round(y)-8,24,18)},
+  2(t){stage(false);if(ART.room)drawRoom(ART.room);
+    else{const f=[0,1,0,2,1,0,2][((t/150)|0)%7];blit(G,once('room'+f,()=>roomBg([0,.28,-.24][f])),0,0,320,180)}
+    const bob=((t/620)|0)%2;ART.witch?drawWitch(ART.witch,bob):blit(G,witchArt(),112,74+bob,96,96);
+    if(!ART.witch){const x=112,y=74+bob;
+      if(t%3900<140){R('#c08e70',x+40,y+52,6,4);R('#c08e70',x+51,y+52,6,4);R('#5a3034',x+40,y+55,6,1);R('#5a3034',x+51,y+55,6,1)}
+      if(typing&&((t/120)|0)%2){R('#4f1824',x+46,y+61,4,2);R('#c25a4e',x+47,y+63,2,1)}}
+    blit(G,counterArt(),0,164,320,16);
+    for(const x of[79,225]){blit(G,candle(),x,150,16,22);flame(x+8,154,t+x*7)}
+    for(let i=0;i<14;i++){const q=(t/6000+hash(i,60))%1;if(((t/300+i)|0)%4)R(i%3?'#7d5029':'#8b5cf6',70+hash(i,61)*180+Math.sin(t/900+i)*5,164-q*110)}
+    if(pick>=0){const k=(performance.now()-phaseAt)/1000,n=cfg.items.length,c=safeHex(cfg.items[pick].accentColor,'#d4a359'),x=160+(pick-(n-1)/2)*60;
+      for(let i=0;i<26;i++){const q=(k*1.3+hash(i,70))%1;star(x-22+hash(i,71)*44,178-q*70,q<.5?2:1,i%2?c:'#fff4df')}}},
+  3(t){const ext=ART.window;stage(!!ext);
+    if(ext){drawWindow(ext,t);snow(t,44,103,217,12,149,windowGlass())}
+    else{const w=windowArt();blit(G,w,0,0,320,180);snow(t,44,108,212,16,134,w.sky);blit(G,candle(),98,114,16,22);flame(106,118,t)}
+    const k=performance.now()-phaseAt,ac=accentRamp(safeHex(cfg.items[pick].accentColor,'#d4a359')),cx=160,cy=ext?82:112; // 轉化中心：新窗景在窗格正中央，粒子展開時不碰蠟燭與古籍
+    if(phase==='hold'||phase==='drop'){ // 窗邊微光
+      const r=17+[0,1,2,1][((t/180)|0)%4];
+      for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=(Math.abs(x)+Math.abs(y)*1.15+Math.hypot(x,y))/2/r;if(d<1&&1-d>bay(x+99,y+99))R(d<.25?ac[5]:d<.5?ac[4]:d<.75?ac[3]:ac[2],cx+x,cy+y)}
+      for(let i=0;i<7;i++){const q=(t/1500+i/7)%1;star(cx-20+hash(i,80)*40,cy+16-q*46,((t/130+i)|0)%3,i%2?ac[4]:'#fff4df')}
+      const a=[0,1,2,1][((t/160)|0)%4];if(phase==='hold')for(let i=0;i<5;i++)R(i<4?'#f4d58a':'#fff4df',cx-4+i,cy-36+i+a,9-i*2,1)}
+    const y0=ART['item'+pick]?ext?136:148:ext?142:154; // 信物底部放在窗台檯面
+    if(phase==='hold')drawItem(pick,y0+[0,1,2,1][((t/240)|0)%4]);
+    if(phase==='drop'){const q=Math.min(1,k/380);drawItem(pick,y0+(cy-y0)*q-Math.sin(q*3.14)*10)}
+    if(phase==='morph'&&parts){const p=Math.min(1,k/1900);
+      for(let i=0;i<12;i++){const a=i/12*6.283+t/400,r=(p<.5?p:1-p)*92;star(cx+Math.cos(a)*r,cy-4+Math.sin(a)*r*.62,i%3,ac[4])}
+      for(const q of parts){let x,y,c;const u=p<.5?p*2:1,s=1-(1-u)*(1-u),v=p<.5?0:(p-.5)*2,z=v*v*(3-2*v),a=q.a+s*(2.4+q.j)+z*2.6,r=q.r+s*(12+q.j*34);
+        x=cx+Math.cos(a)*r;y=cy-4*s+Math.sin(a)*r*(1-s*.35);x+=(q.x1-x)*z;y+=(cy+q.y1-y)*z;c=p<.3+q.j*.15?q.c0:p<.72+q.j*.12?(q.j<.5?ac[4]:'#fff4df'):q.c1;R(c,x+.5,y+.5)}}
+    if(phase==='letter'){const y=cy-24+[0,-1,-2,-1][((t/260)|0)%4];
+      if(k<260){R('#fff4df',cx-40+(k/8|0),cy-2,80-(k/4|0),3);R('#fff4df',cx-1,cy-34+(k/9|0),3,68-(k/4.5|0))}
+      blit(G,envelope(),136,y,48,48);for(let i=0;i<8;i++)star(cx-30+hash(i,90)*60,cy-28+hash(i,91)*52,Math.max(0,3-((t/170+i*3)|0)%9),i%2?'#f4d58a':ac[4])}}
+};
+function makeParts(){const at=itemArt(pick),z=ART['item'+pick]?4/3:1;let src=at.px;
+  if(!src){try{const c=mk(48,48),g=c.getContext('2d',{willReadFrequently:true});blit(g,at,0,0,48,48);const d=g.getImageData(0,0,48,48).data;src=[];
+      for(let i=0;i<2304;i++)if(d[i*4+3]>100)src.push([i%48,(i/48)|0,`rgb(${d[i*4]},${d[i*4+1]},${d[i*4+2]})`])}catch(e){src=null}
+    if(!src||!src.length)src=builtIn(pick).px}
+  const dst=envelope().px;
+  parts=dst.map((d,i)=>{const s=src[(i*7919)%dst.length*src.length/dst.length|0],x0=(s[0]-24)*z,y0=(s[1]-24)*z;
+    return{a:Math.atan2(y0,x0),r:Math.hypot(x0,y0),j:hash(i,99),c0:s[2],c1:d[2],x1:136+d[0],y1:d[1]-24}})}
+let last=0;
+function loop(now){requestAnimationFrame(loop);
+  if(!VIEW[cur]||$('view').hidden)return;
+  if(now-last<(phase==='morph'?30:64))return;last=now;
+  try{VIEW[cur](Math.max(0,now-born))}catch(e){console.error(e)}}
+
+/* ═══════════ 8. 9:16 圖卡：270×480 像素畫布 ×4 = 1080×1920 ═══════════ */
+// 邊距與框厚由 cfg.card 控制，以 1080×1920 的 px 計，換算成 270×480 格（1 格＝4px）。由上而下：招牌與人物場景 → 緞帶板 → 屬性面板 → 版權
+function cardLayout(){const c=cfg.card,u=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v))/4),mx=u(c.marginX,0,200),y0=u(c.marginTop,0,320),y1=480-u(c.marginBottom,0,480),g=u(c.gap,8,24),t=u(c.frame,8,32)+2;
+  const foot=[y1-t-12,y1-t],info=[foot[0]-101,foot[0]],board=[info[0]-g-34,info[0]-g];
+  return{x0:mx,x1:270-mx,y0,y1,cx:135,t,foot,info,board,pic:[y0+t,board[0]],sign:[y0,y0+27]}}
+let CARD=null;
+const picBox=()=>({x:(CARD.x0+CARD.t)*4,y:CARD.pic[0]*4,w:(CARD.x1-CARD.x0-CARD.t*2)*4,h:(CARD.pic[1]-CARD.pic[0])*4}); // 人物場景（輸出 px）
+function fit(str,W,H,sizes,o){let r;for(const s of sizes){const q={...o,size:s,lh:Math.round(s*(o.k||1.3))};const F=flow(str,W,q);r={F,o:q};if(F.h<=H)return r}
+  r.F.lines=r.F.lines.slice(0,Math.max(1,Math.floor(H/r.o.lh)));const e=r.F.lines[r.F.lines.length-1].g;e[e.length-1][0]='…';r.F.h=r.F.lines.length*r.o.lh;return r}
+// 金框面板：由外到內 深色描邊、亮金、暗金、內底；四角切階
+function frameBox(b,x0,y0,x1,y1,fill,wood){for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const p=Math.min(x-x0,x1-1-x),q=Math.min(y-y0,y1-1-y),e=Math.min(p,q),d=p+q;if(d<3)continue;
+  if(e===0||d===3)b.set(x,y,NIGHT,0);else if(e===1||d===4)b.set(x,y,GOLD,y-y0<3?5:4.2);else if(e===2||d===5)b.set(x,y,GOLD,1.6);
+  else if(wood&&e<wood-1)b.set(x,y,WOOD,e===3?4.4:3.2+(hash(p>q?x>>3:x,p>q?y:y>>3)>.7?-.7:0));else if(wood&&e===wood-1)b.set(x,y,GOLD,2.4);else fill&&fill(x,y,e)}}
+function cardStar(b,x,y,n,m=GOLD){b.set(x,y,m+LIT,6);for(let k=1;k<=n;k++)for(const[p,q]of[[k,0],[-k,0],[0,k],[0,-k]])b.set(x+p,y+q,m+LIT,5-k*1.4)}
+const SPARK=['.....#.....','.....#.....','....###....','..#######..','###########','..#######..','....###....','.....#.....','.....#.....'];
+// 底層：夜空、木金外框、內建場景（背景圖缺少時看得到）
+function cardBase(i){const L=CARD=cardLayout(),b=new Buf(270,480),{x0,x1,cx,t,pic}=L;
+  // 夜空：上深藍 → 下暗紫，用抖色過渡（不用平滑漸層）
+  for(let y=0;y<480;y++)for(let x=0;x<270;x++){const k=(y-150)/330;b.set(x,y,bay(x,y)<k*.9?VIOLET:NIGHT,bay(x,y)<k*.9?.5+k*.45:.8+y/900)}
+  for(let n=0;n<120;n++)b.set(hash(n,i+200)*270,hash(n,i+300)*480,NIGHT,3+hash(n,8)*2.4);
+  for(const[x,y,n]of[[22,31,4],[80,23,2],[205,45,2],[246,25,4],[33,52,2],[178,52,1],[12,226,2],[258,205,2],[10,398,2],[252,388,3],[60,430,2],[190,452,2]])cardStar(b,x,y,n,n%2?NIGHT:GOLD);
+  frameBox(b,x0,L.y0,x1,L.y1,(x,y)=>y<pic[1]?b.set(x,y,VIOLET,.3+Math.max(0,1-Math.hypot((x-cx)/100,(y-pic[1]+50)/120))*1.9):b.set(x,y,WOOD,1.2+(y%11===0?-.8:0)+(hash(x>>4,y)>.8?-.4:0)),t);
+  return b.bake({d:.7})}
+// 上層：招牌、緞帶板、屬性面板與全部文字；其餘透明，疊在人物場景上
+function cardTop(i){const L=CARD,C=cfg.card,it=cfg.items[i],b=new Buf(270,480),{x0,x1,cx,t,sign,board,info,foot}=L;
+  frameBox(b,cx-80,sign[0],cx+80,sign[1],(x,y)=>b.set(x,y,WOOD,2.6+(y%7===0?-1:0)+(hash(x>>4,y)>.8?-.5:0)));
+  for(const x of[cx-76,cx+74])for(const y of[sign[0]+4,sign[1]-6])b.rect(x,y,2,2,GOLD,4.6);
+  // 緞帶板：職業與標籤同一塊，兩側燕尾收在板後
+  const hw=96,out=(x1-x0)/2-t-1,bh=board[1]-board[0];
+  for(let j=0;j<20;j++){const lim=out-Math.round(6*(1-Math.abs(2*j-19)/19));for(let a=hw-6;a<lim;a++){const g=j<1||j>18||a>=lim-1;for(const x of[cx+a,cx-1-a])b.set(x,board[0]+8+j,g?GOLD:VIOLET,g?3.4:a<hw+2?.3:2)}}
+  for(let j=0;j<bh;j++)for(let a=0;a<hw;a++){const v=Math.min(j,bh-1-j),q=hw-1-a,e=Math.min(v,q);if(v+q<2)continue;for(const x of[cx+a,cx-1-a])b.set(x,board[0]+j,e===0||v+q===2?NIGHT:e===1||v+q===3?GOLD:VIOLET,e===0||v+q===2?0:e===1||v+q===3?4:2)}
+  // 屬性面板：兩列，左側紫底像素圖案（星芒、卷軸）
+  const ix=x0+t+2,iw=x1-t-2;frameBox(b,ix,info[0],iw,info[1],(x,y,e)=>b.set(x,y,NIGHT,e===4?2.4:1));
+  const mid=(info[0]+info[1]>>1)+1,rows=[[info[0]+6,mid],[mid,info[1]-3]];b.rect(ix+8,mid,iw-ix-16,1,GOLD,1.8);
+  rows.forEach(([a,z],k)=>{const s=24,X=ix+8,Y=(a+z-s>>1)+(k?1:0);
+    for(let y=0;y<s;y++)for(let x=0;x<s;x++){const p=Math.min(x,s-1-x),q=Math.min(y,s-1-y),e=Math.min(p,q);if(p+q<1)continue;b.set(X+x,Y+y,e<1?GOLD:VIOLET,e<1?2.6:e<2?4:1.6)}
+    if(k){b.rect(X+7,Y+5,11,14,PARCH+LIT,(x)=>x===X+7?3:4);b.rect(X+5,Y+4,14,3,PARCH+LIT,5);b.rect(X+5,Y+6,14,1,PARCH+LIT,2);b.rect(X+5,Y+17,14,3,PARCH+LIT,5);b.rect(X+5,Y+19,14,1,PARCH+LIT,2);for(const y of[9,11,13,15])b.rect(X+9,Y+y,y===15?5:7,1,WOOD,3)}
+    else{SPARK.forEach((r,y)=>[...r].forEach((c,x)=>c==='#'&&b.set(X+4+x,Y+8+y,GOLD+LIT,Math.abs(x-5)+Math.abs(y-4)<2?6:x===5||y===4?5:4)));for(const[x,y,n]of[[17,6,2],[6,5,1],[18,17,1]])cardStar(b,X+x,Y+y,n)}});
+  const c=b.bake({d:.3});
+  // 文字用 540×960 格（輸出 ×2），筆畫才不會糊在一起；以下尺寸皆為 540 格
+  const o=mk(540,960),h=o.getContext('2d');blit(h,c,0,0,540,960);
+  const at=(r,x,y,W,q)=>{drawFlow(h,r.F,x,y,W,{...r.o,...q});return y+r.F.h},sh='#070914',GD={color:'#f4d58a',shadow:sh};
+  const mids=([a,z],X,W,S)=>{let y=a*2+Math.floor(((z-a)*2-S.reduce((n,q)=>n+q[0].F.h+(q[2]||0),0))/2)+2;for(const[r,q,gap=0]of S)y=at(r,X,y,W,q)+gap};
+  const N=C.labels,AL='center',BW=hw*4-16;
+  mids(sign,(cx-72)*2,288,[[fit(C.title,288,30,[26,24,22,20],{wt:700,k:1.12}),{color:'#f4d58a',color2:'#d4a359',shadow:'#331019',align:AL}],[fit(C.subtitle,288,20,[16,15],{wt:500,k:1.15}),{color:'#e8d8c3',shadow:'#331019',align:AL}]]);
+  mids(board,cx*2-BW/2,BW,[[fit(N.role+'｜'+it.role,BW,34,[27,26,24,22],{wt:700,k:1.12}),{...GD,align:AL},4],[fit(it.tags.join('　'),BW,28,[21,20,19,18,17],{wt:500,k:1.15}),{color:'#fff4df',shadow:sh,align:AL}]]);
+  // 說明在逗號處換行（兩段都排得下時），避免把詞拆開
+  const X=(ix+8+24+5)*2,W=(iw-6)*2-X,say=s=>{for(const z of[20,19,18,17]){const q={size:z,wt:500,lh:Math.round(z*1.4)},p=s.replace('，','，\n'),F=flow(p,W,q);if(F.lines.length<=2)return{F,o:q};const G=flow(s,W,{...q,balance:true});if(G.lines.length<=2)return{F:G,o:q}}return fit(s,W,52,[17,16,15],{wt:500,k:1.22})};
+  rows.forEach((r,k)=>mids([r[0]+(k?1:0),r[1]],X,W,[[fit(N[k?'mission':'skill']+'｜'+it[k?'mission':'skill'],W,28,[23,22,21,20,19,18],{wt:700,k:1.13}),GD,4],[say(it[k?'missionText':'skillText']),{color:'#fff4df',shadow:sh}]]));
+  mids([foot[0]+1,foot[1]],(x0+t)*2,(x1-x0-t*2)*2,[[fit(copyrightText(),400,22,[17,16],{wt:400,k:1.15}),{color:'#d4a359',shadow:'#0d0808',align:AL}]]);
+  return o}
+// PNG 信物直接畫在 1080×1920 上：去掉透明邊，等比放進信物容器
+function bounds(im){const w=im.naturalWidth,h=im.naturalHeight,c=mk(w,h),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);
+  const d=q.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>100){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<0)throw new Error('empty');return[x0,y0,x1,y1]}
+// 場景：背景圖等比放大到鋪滿寬度，從第 CROP 列起取（讓月亮落在招牌與人物之間），超出的部分裁掉
+const CROP=[39,36,36]; // 法師卡多移 3 列：避免弦月只露出一小角
+function stampBg(g,im,i){const B=picBox(),w=im.naturalWidth,s=B.w/w,h=Math.min(im.naturalHeight,B.h/s);g.imageSmoothingEnabled=false;
+  g.drawImage(im,0,Math.min(CROP[i],im.naturalHeight-h),w,h,B.x,B.y,B.w,B.h)}
+// 信物備援：去掉透明邊，等比放在場景底部
+function stampItem(g,im){const B=picBox(),png=im instanceof Image,[x0,y0,x1,y1]=png?bounds(im):[0,0,47,45],W=x1-x0+1,H=y1-y0+1,s=Math.max(1,Math.floor(Math.min(B.w*.7/W,B.h*.62/H)));
+  g.imageSmoothingEnabled=false;g.drawImage(im,x0,y0,W,H,Math.round(B.x+(B.w-W*s)/2),B.y+B.h-H*s-24,W*s,H*s)}
+// 角色立繪：整張方形畫布等比 2 倍，不裁切；看得見的底邊貼齊緞帶板上緣
+function stampRole(g,im){const w=im.naturalWidth,h=im.naturalHeight,y1=bounds(im)[3],B=picBox(),r=Math.min(B.w/w,B.h/h),s=r>=1?Math.floor(r):r;
+  g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(B.x+(B.w-w*s)/2),Math.round(B.y+B.h-(y1+1)*s),w*s,h*s)}
+// 依序嘗試：角色立繪 → 信物 PNG → 內建信物；file:// 下 PNG 會污染畫布，會落到全內建。data-art／data-bg 記錄實際用了哪一種
+function cardURL(i){const go=(kind,art,draw,bg)=>{const o=mk(1080,1920),g=o.getContext('2d');blit(g,cardBase(i),0,0,1080,1920);if(bg)stampBg(g,bg,i);draw(g,art);blit(g,cardTop(i),0,0,1080,1920);
+    const u=o.toDataURL('image/png');o.width=o.height=0;const d=$('cardImg').dataset;d.art=kind;d.bg=bg?'image':'builtin';return u};
+  for(const[k,f]of[['char',stampRole],['item',stampItem]])if(ART[k+i])try{return go(k,ART[k+i],f,ART['cbg'+i])}catch(e){}
+  return go('builtin',builtIn(i),stampItem)}
+const paintCard=()=>{$('cardImg').src=cardURL(pick)};
+
+/* ═══════════ 9. 流程控制 ═══════════ */
+const DARK='#1c1211',TXT={size:20,lh:28,balance:true,color:'#e8d8c3',shadow:'#070914'};
+const label=(id,s,o={})=>put($(id).querySelector('.t'),s,{size:20,wt:700,lh:26,color:DARK,align:'center',balance:true,...o});
+const center=(o={})=>({size:18,lh:26,color:'#e8d8c3',shadow:'#070914',align:'center',balance:true,...o});
+const ready=id=>{const e=$(id);e.classList.remove('wait');e.classList.add('pop');if(id==='toCard')$('s4').classList.add('read')};
+const unready=id=>{const e=$(id);e.classList.add('wait');e.classList.remove('pop')};
+function paintIcon(c,i){const im=itemArt(i),png=!!ART['item'+i],s=png?im.naturalWidth:48;c.width=c.height=s;c.classList.toggle('art',png);blit(c.getContext('2d'),im,0,0,s,s)}
+const headIcon=()=>$('s4').querySelector('.ico');
+function paintIcons(){document.querySelectorAll('.item .ico').forEach(paintIcon)}
+
+// 抖色轉場。切換邏輯全走計時器，不依賴動畫事件，避免畫面被切到背景時卡死
+function wipe(mid,end){const f=$('fx'),w=Math.ceil(f.parentNode.clientWidth/8),h=Math.ceil(f.parentNode.clientHeight/8),g=f.getContext('2d'),D=RM?1:260;
+  const run=dir=>{f.width=w;f.height=Math.min(600,h);f.hidden=false;const t0=performance.now();
+    const tick=()=>{const p=Math.min(1,(performance.now()-t0)/D),k=dir>0?p:1-p;g.clearRect(0,0,w,h);g.fillStyle='#070914';
+      for(let y=0;y<f.height;y++)for(let x=0;x<w;x++)if(k>=1||bay(x,y)<k)g.fillRect(x,y,1,1);if(p<1&&!f.hidden)requestAnimationFrame(tick)};tick()};
+  run(1);wait(()=>{try{mid()}finally{run(-1);wait(()=>{f.hidden=true;end&&end()},D+20)}},D+40)}
+function go(n){if(busy)return false;busy=true;epoch++;stopTyping();wipe(()=>show(n),()=>{busy=false});return true}
+const later=(f,ms)=>{const e=epoch;wait(()=>{if(e===epoch)f()},ms)};
+const REST={1:325,2:334,3:236};
+
+function show(n){
+  cur=n;born=performance.now();live.clear();
+  const game=$('game');game.dataset.s=n;$('view').style.setProperty('--rest',(REST[n]||0)+'px');
+  for(let i=1;i<=5;i++)$('s'+i).hidden=i!==n;
+  $('view').hidden=n>3;$('bigTitle').hidden=n!==1;$('tapWindow').hidden=$('tapLetter').hidden=n!==3;
+  put($('hudTitle'),cfg.siteTitle,{size:16,lh:22,color:'#d4a359'});
+  put($('copyr'),copyrightText(),{size:13,wt:400,lh:18,color:'#95806b',align:'center',balance:true});
+  scrollTo(0,0);if(n===4)letterReset();SCENE[n]();if(n===4)letterDress();
+  try{$('main').focus({preventScroll:true})}catch(e){}
+  if(VIEW[n]){last=0;try{VIEW[n](0)}catch(e){console.error(e)}}}
+const SCENE={
+  1(){pick=-1;const z=Math.min(38,Math.floor((Math.min(innerWidth,480)-28)/9));
+    put($('bigTitle'),T('heroTitle').replace('，','，\n'),{size:z,wt:500,lh:Math.round(z*1.25),color:'#f4d58a',color2:'#d4a359',outline:'#331019',align:'center',balance:true});
+    label('enter',T('enterButton'));unready('enter');typeTo($('talk1'),T('introMessage'),TXT,46,()=>ready('enter'))},
+  2(){pick=-1;setPhase('');
+    $('counter').hidden=true;$('talkBox').hidden=$('meet').hidden=false;put($('who2'),cfg.witchName,{size:16,wt:500,lh:20,color:'#d4a359'});label('meet',T('witchContinueButton'));unready('meet');
+    typeTo($('talk2'),T('witchGreeting'),TXT,34,()=>ready('meet'))},
+  3(){setPhase('hold');parts=null;$('tapWindow').setAttribute('aria-label',T('windowPrompt'));$('tapWindow').disabled=false;
+    put($('who3'),cfg.witchName,{size:16,wt:500,lh:20,color:'#d4a359'});label('open',T('openLetterButton'));unready('open');unready('tapLetter');$('tapLetter').setAttribute('aria-label',T('openLetterButton'));typeTo($('talk3'),T('windowPrompt'),TXT,34)},
+  4(){const it=cfg.items[pick];paintIcon(headIcon(),pick);
+    put($('lname'),it.name,{size:20,wt:700,lh:26,color:'#6e2230'});
+    put($('disc'),T('disclaimer'),center({size:15,lh:21,color:'#bca48a'}));label('toCard',T('toCardButton'));unready('toCard');
+    typeTo($('ltext'),it.letter,{size:20,wt:400,lh:30,color:'#2b1d19',balance:'orphan'},24,()=>ready('toCard'))},
+  5(){const it=cfg.items[pick],N=cfg.card.labels;$('cardImg').alt=[N.role+'｜'+it.role,it.tags.join(' '),N.skill+'｜'+it.skill,it.skillText,N.mission+'｜'+it.mission,it.missionText].join('\n');paintCard();
+    put($('saveHint'),T('saveCardHint'),center({size:16,lh:23}));put($('prizeTitle'),T('surpriseTitle'),center({wt:700,color:'#f4d58a'}));
+    put($('surprise'),it.surprise,{size:52,wt:500,lh:60,color:'#f4d58a',color2:'#d4a359',outline:'#130d26',align:'center'});
+    label('replay',T('replayButton'),{size:18,wt:500,color:'#bca48a',shadow:'#070914'});put($('disc5'),T('disclaimer'),center({size:15,lh:21,color:'#bca48a'}));
+    const ok=/^https:\/\//i.test(cfg.ctaUrl);ok?$('cta').href=cfg.ctaUrl:$('cta').removeAttribute('href');$('ctaNote').hidden=ok;if(!ok)put($('ctaNote'),T('ctaPendingNote'),center({size:15,lh:21,color:'#bca48a'})); // 網址未確認前不跳轉，並顯示待確認標記
+    $('copyMsg').hidden=$('urlBox').hidden=true;put($('ctaGuide'),T('ctaGuide'),center({size:17,wt:500,lh:22,color:'#f4d58a'}));put($('ctaInvite'),T('ctaInvite'),center({size:15,lh:21,color:'#fff4df'}));
+    const z=innerWidth<300?16:18;label('copy',T('copyLinkButton'),{size:z,wt:500,lh:z+4,color:'#fff4df'});label('cta',T('ctaButtonText'),{size:z,wt:500,lh:z+4});barFit();Snd.card()}
+};
+// 固定面板多高，頁尾就留多高；已捲到底時，面板長高也跟著往下捲，不蓋住最後一行
+function barFit(){if(cur!==5)return;const d=document.documentElement,end=scrollY+innerHeight>=d.scrollHeight-2&&scrollY>0;$('game').style.setProperty('--bar',$('bar').offsetHeight+'px');if(end)scrollTo(0,d.scrollHeight)}
+let msgAt=0;
+function barMsg(s){const m=$('copyMsg'),id=++msgAt;$('urlBox').hidden=true;m.hidden=false;put(m,s,center({size:15,lh:21,color:'#f4d58a'}));barFit();later(()=>{if(id===msgAt){m.hidden=true;barFit()}},5000)}
+// 同一張信紙的兩個閱讀狀態（#s4 的 data-page）：SCENE[4] 照原樣打出第一頁，這裡只接符文、第二頁與回看
+let flipAt=-1e9,read2=false;
+const LETTER={size:20,wt:400,lh:30,color:'#2b1d19',balance:'orphan'};
+// 女巫小像：取立繪的帽子到領口，1 素材像素＝0.5 CSS 像素
+function paintFace(){const c=$('face'),g=c.getContext('2d'),im=ART.witch,big=im&&im.naturalWidth>96;g.clearRect(0,0,194,184);g.imageSmoothingEnabled=false;
+  big?g.drawImage(im,31,7,194,184,0,0,194,184):g.drawImage(im||witchArt(),0,0,96,92,1,0,192,184)}
+function letterReset(){const s=$('s4');s.dataset.page=1;s.classList.remove('read');read2=false;paintFace();put($('who4'),cfg.witchName,{size:16,wt:500,lh:20,color:'#d4a359'});
+  put($('talk4'),T('runeHint'),{size:18,wt:500,lh:26,color:'#fff4df',shadow:'#070914',balance:true});put($('talk5'),T('awakenHint'),{size:18,wt:500,lh:26,color:'#fff4df',shadow:'#070914',balance:true});$('talk5').classList.add('wait');label('rune',T('runeButton'),{wt:500});label('back',T('letterBackButton'),{size:18,wt:500,color:'#e8d8c3',shadow:'#070914'})}
+const letterDress=()=>put($('lname'),cfg.items[pick].name,{size:21,wt:700,lh:28,color:'#f4d58a',color2:'#d4a359',outline:'#331019',align:'center'}); // 招牌用金字；SCENE[4] 不動
+const awaken=()=>{$('talk5').classList.remove('wait');ready('toCard')}; // 第二頁讀完：女巫台詞與揭曉按鈕一起出現
+function letterPage(p){if(busy||cur!==4)return;const it=cfg.items[pick];stopTyping();flipAt=performance.now();$('s4').dataset.page=p;Snd.click();
+  if(p===1)put($('ltext'),it.letter,LETTER);else if(read2){put($('ltext'),it.letter2,LETTER);awaken()}
+  else{read2=true;unready('toCard');typeTo($('ltext'),it.letter2,LETTER,24,awaken)}
+  live.forEach(layout);scrollTo(0,0);$('main').focus({preventScroll:true});flipAt=performance.now()} // 從排版完成後起算，慢速手機也有完整 350ms
+$('rune').onclick=()=>letterPage(2);$('back').onclick=()=>letterPage(1);
+$('main').addEventListener('click',e=>{if(performance.now()-flipAt<350){e.preventDefault();e.stopPropagation()}},true); // 剛換頁的 350ms 不收點擊，避免連點跳過第二頁
+// 對話說完後，按鈕或對話框都能展開信物；剛展開的 350ms 不收點擊，避免連點誤選
+function showItems(){if(busy||typing||cur!==2||!$('counter').hidden)return;Snd.click();const at=performance.now();
+    $('talkBox').hidden=$('meet').hidden=true;
+    const box=$('counter');box.textContent='';box.hidden=false;box.style.gridTemplateColumns=`repeat(${cfg.items.length},minmax(0,1fr))`;
+    cfg.items.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='item';const c=mk(48,48);c.className='ico';c.setAttribute('aria-hidden','true');
+      const a=document.createElement('span'),d=document.createElement('span');a.className='t';d.className='t desc';b.append(c,a,d);box.append(b);
+      put(a,it.name,{size:16,wt:400,lh:20,color:'#f4d58a',align:'center',balance:true});put(d,it.shortDesc,{size:15,wt:400,lh:20,color:'#e8d8c3',align:'center',balance:true});
+      b.onclick=()=>{if(performance.now()-at>350)choose(i)}});
+    paintIcons();box.classList.add('pop');$('main').focus({preventScroll:true})}
+$('meet').onclick=$('talkBox').onclick=showItems;
+function choose(i){if(busy||pick>=0||cur!==2)return;pick=i;setPhase('picked');if(typing)typing.end();Snd.pick();
+  [...$('counter').children].forEach((b,k)=>b.classList.add(k===i?'on':'off'));later(()=>go(3),RM?300:950)}
+$('enter').onclick=()=>{if(cur===1&&go(2))Snd.click()};
+$('tapWindow').onclick=()=>{if(busy||cur!==3||phase!=='hold')return;$('tapWindow').disabled=true;setPhase('drop');Snd.click();typeTo($('talk3'),T('windowTransforming'),TXT,60);
+  later(()=>{makeParts();setPhase('morph');Snd.magic()},RM?10:380);
+  later(()=>{setPhase('letter');if(typing)typing.end();ready('open');ready('tapLetter')},RM?60:2280)};
+$('open').onclick=()=>{if(cur===3&&phase==='letter'&&go(4))Snd.paper()};
+$('tapLetter').onclick=()=>{if(performance.now()-phaseAt>=350)$('open').click()}; // 點信封＝按黃色按鈕；信封剛成形的 350ms 不收，避免連點微光時誤開
+$('toCard').onclick=()=>{if(cur===4&&go(5))Snd.click()};
+$('replay').onclick=()=>{if(cur===5&&go(2)){newGame();Snd.click()}};
+$('mute').onclick=()=>{Snd.on=!Snd.on;Snd.apply();paintMute();Snd.click()};
+$('main').addEventListener('click',e=>{if(typing&&!e.target.closest('button,a'))typing.end()});
+
+async function copyText(s){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText&&isSecureContext){
+    await Promise.race([navigator.clipboard.writeText(s),new Promise((_,no)=>wait(no,600))]);return true}}catch(e){}
+  const a=document.createElement('textarea');a.value=s;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';
+  document.body.append(a);let ok=false;try{a.focus({preventScroll:true});a.select();a.setSelectionRange(0,s.length);ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+let copying=false;
+$('copy').onclick=async()=>{if(copying)return;copying=true;Snd.click();const u=location.href.split(/[?#]/)[0]; // 去掉 IG 附加的追蹤參數
+  const ok=await copyText(u);copying=false;if(cur!==5)return;
+  const b=$('urlBox');if(ok)return barMsg(T('copySuccessHint'));msgAt++;$('copyMsg').hidden=true;b.hidden=false;b.value=u;barFit();b.focus({preventScroll:true});b.select()}; // 兩種複製都被擋 → 顯示網址供長按
+$('cta').onclick=e=>{if(!$('cta').hasAttribute('href')){e.preventDefault();barMsg(T('ctaPendingNote'))}};
+
+let vw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==vw){vw=innerWidth;live.forEach(layout);barFit()}});
+
+/* ═══════════ 10. 啟動 ═══════════ */
+const bgOf=c=>`url(${c.toDataURL()})`;
+function paintTiles(){
+  let b=new Buf(64,64);b.rect(0,0,64,64,WOOD,(x,y)=>{const r=(y/16)|0,s=y%16;return 1.7+hash(r,5)*.4-(s===0?1.4:s===1?-.7:0)-((x+r*23)%64===0?1.2:0)-(hash((x/9)|0,y)>.84?.5:0)});$('game').style.backgroundImage=bgOf(b.bake({d:.4}));
+  b=new Buf(128,128);b.rect(0,0,128,128,NIGHT,0);for(let i=0;i<60;i++)b.set(hash(i,1)*128,hash(i,2)*128,NIGHT,1.5+hash(i,3)*3);document.body.style.backgroundImage=bgOf(b.bake({d:0}));
+  // 信紙：112×112 九宮格，外圈 8 格是不規則紙邊，內側只留極淡紙紋；1 格＝2 CSS 像素
+  const p=mk(112,112),q=p.getContext('2d'),rag=(k,i)=>{const n=j=>hash(k,((j%12)+12)%12)*3.4,a=(i-8)/8,f=Math.floor(a);return Math.round(n(f)+(n(f+1)-n(f))*(a-f)+(hash(k+9,i>>1)>.86?1:0))};
+  for(let y=0;y<112;y++)for(let x=0;x<112;x++){const X=Math.min(x,111-x),Y=Math.min(y,111-y),e=Math.min(X-rag(x<56?3:4,y),Y-rag(y<56?5:6,x));
+    if(e<0)continue;q.fillStyle=e<1?'#8f7355':e<2?'#cdb291':e<4?'#dcc7a9':hash(x>>1,y+90)>.95?'#e3d1b8':'#e8d8c3';q.fillRect(x,y,1,1)}
+  b=new Buf(32,32);b.rect(0,0,32,32,WOOD,(x,y)=>2.5+(y%8===0?-1:y%8===1?.4:0)-(hash(x>>3,y)>.8?.5:0));
+  document.querySelector('.letter').style.setProperty('--paper',bgOf(p));document.querySelector('.sign').style.setProperty('--woodTile',bgOf(b.bake({d:.3})));
+  const c=mk(2,2),g=c.getContext('2d');g.fillStyle='rgba(7,9,20,.17)';g.fillRect(0,1,2,1);$('crt').style.backgroundImage=bgOf(c)}
+function applyCfg(c){base=merge(DEFAULTS,c);newGame();document.title=cfg.siteTitle;Snd.on=cfg.audio.enabledByDefault;Snd.apply();paintMute();loadArt()}
+paintTiles();applyCfg(null);
+let started=false;const start=()=>{if(started)return;started=true;show(1);requestAnimationFrame(loop)};
+if(/^https?:$/.test(location.protocol)){
+  wait(start,1500); // 網路慢也不擋開場；設定晚到時，只要還在第一幕就重新套用
+  fetch('config.json',{cache:'no-cache',credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(c=>{
+    if(!started||(cur===1&&!busy)){applyCfg(c);if(started)show(1)}}).catch(()=>{}).then(start);
+}else start();
+})();
+</script>
+</body>
+</html>

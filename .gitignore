@@ -1,0 +1,15 @@
+*
+!*/
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/config.json
+!/favicon.png
+!/og.png
+!/robots.txt
+!/sitemap.xml
+!/assets/**/*.png
+!/services/index.html
+!/services/favicon.png
+!/services/og.png

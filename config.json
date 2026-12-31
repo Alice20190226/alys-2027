@@ -1,0 +1,139 @@
+{
+  "siteTitle": "2027 深夜魔法屋占卜",
+  "witchName": "Alys巫",
+  "brandTag": "Alys巫",
+  "copyright": "© Alys巫",
+  "audio": {
+    "enabledByDefault": true,
+    "volume": 0.6
+  },
+  "uiTexts": {
+    "heroTitle": "2027 年，你將迎來什麼驚喜？",
+    "introMessage": "跨年前夕，一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。",
+    "enterButton": "進入魔法屋",
+    "witchGreeting": "你來了，我等你好久了。一年後的你，託我保管了三件信物。至於它們有什麼用途嘛……選一件你最在意的吧！",
+    "witchContinueButton": "查看信物",
+    "windowPrompt": "信物裡藏著未來的記憶。點一下窗邊的微光，放下信物吧。",
+    "windowTransforming": "星光正在將記憶化為文字……",
+    "openLetterButton": "拆開來自未來的信",
+    "runeHint": "咦？信紙上好像還藏著什麼……",
+    "runeButton": "觸摸隱藏印記",
+    "awakenHint": "原來，信物裡還藏著你的力量呢！",
+    "letterBackButton": "← 回看第一頁",
+    "disclaimer": "＊這是大眾占卜，非個人流年解讀。請依自身情況參考。",
+    "toCardButton": "揭曉我的 2027 年度角色",
+    "saveCardHint": "長按圖片，收藏你的年度角色卡。",
+    "surpriseTitle": "你的年度驚喜",
+    "copyLinkButton": "複製遊戲連結",
+    "copySuccessHint": "已複製！分享限動時，記得用連結貼紙貼上遊戲網址。",
+    "ctaGuide": "想知道專屬於你的冒險攻略嗎？",
+    "ctaInvite": "讓 Alys巫 帶你探索 2027 的行動方向。",
+    "ctaButtonText": "了解方案",
+    "replayButton": "再選一件信物",
+    "ctaPendingNote": "（候選版標記：商品頁網址待確認，按鈕暫不跳轉）"
+  },
+  "newYearTexts": {
+    "introMessage": "新年伊始，某個深夜，一封邀請函飄到你腳邊。有人在深夜魔法屋，為你留下了一份禮物。",
+    "witchGreeting": "你來了，我等你好久了。2027 年底的你，託我保管了三件信物。至於它們有什麼用途嘛……選一件你最在意的吧！"
+  },
+  "card": {
+    "title": "2027・深夜魔法屋",
+    "subtitle": "年度角色卡",
+    "labels": {
+      "role": "職業",
+      "surprise": "年度驚喜",
+      "keyword": "年度關鍵字",
+      "skill": "天賦技能",
+      "mission": "年度任務"
+    },
+    "marginX": 80,
+    "marginTop": 260,
+    "marginBottom": 420,
+    "gap": 16,
+    "frame": 12
+  },
+  "ctaUrl": "https://alice20190226.github.io/alys-2027/services/",
+  "assets": {
+    "exteriorBg": "./assets/backgrounds/bg-01.png",
+    "roomBg": "./assets/backgrounds/bg-02.png",
+    "witchPortrait": "./assets/characters/witch-01.png",
+    "windowBg": "./assets/backgrounds/bg-window-02.png"
+  },
+  "items": [
+    {
+      "id": "book",
+      "name": "遺忘的古籍",
+      "shortDesc": "書頁微微發熱，像是剛被翻閱過。",
+      "iconImage": "./assets/items/item-01.png",
+      "characterImage": "./assets/characters/Mage.png",
+      "cardBg": "./assets/backgrounds/card-mage.png",
+      "accentColor": "#d4a359",
+      "role": "法師",
+      "tags": [
+        "#洞察",
+        "#果斷",
+        "#蛻變"
+      ],
+      "surprise": "覺醒",
+      "surpriseText": "當你不再為了別人的期待而委屈自己，那個在心裡醞釀許久的計畫，終於有機會在 2027 年成為現實。",
+      "keyword": "洞察",
+      "skill": "萬物解析",
+      "skillText": "你能看穿事物的本質，掌握點石成金的魔法。",
+      "mission": "淨化領域",
+      "missionText": "清理不再適合你的事物，為新的可能性騰出空間。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n請不要再為了維持關係和諧而委屈自己。\n\n你習慣替別人著想。即使心裡感到委屈，卻還是會因為過去的情分，選擇留在原地。\n\n但我想告訴你，接下來你會慢慢發現，不用靠自己的犧牲，也能獲得你想要的幸福。\n\n有些關係值得珍惜，有些事情值得繼續投入，但也有一些東西，到了該道別的時刻。\n\n別害怕清理自己的生活。當你願意讓不再適合的事物離開，新的機會才有空間進來。",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n請不要再為了維持關係和諧而委屈自己。\n\n你習慣替別人著想。即使心裡感到委屈，卻還是會因為過去的情分，選擇留在原地。\n\n但我想告訴你，接下來你會慢慢發現，不用靠自己的犧牲，也能獲得你想要的幸福。\n\n有些關係值得珍惜，有些事情值得繼續投入，但也有一些東西，到了該道別的時刻。\n\n別害怕清理自己的生活。當你願意讓不再適合的事物離開，新的機會才有空間進來。",
+      "letter2": "還記得那件你一直很想做，卻遲遲沒有開始的事嗎？\n\n偷偷告訴你，當我們終於鼓起勇氣，拒絕了一件過去總是勉強自己答應的事，意想不到的機會竟然就這麼出現了。\n\n那個曾經只存在於腦海裡的計畫，也終於一步步變成了現實。\n\n我們 2027 年底見！"
+    },
+    {
+      "id": "crystal",
+      "name": "沉睡的水晶",
+      "shortDesc": "深處偶爾閃過一絲微光。",
+      "iconImage": "./assets/items/item-02.png",
+      "characterImage": "./assets/characters/Seer.png",
+      "cardBg": "./assets/backgrounds/card-seer.png",
+      "accentColor": "#7dd3fc",
+      "role": "先知",
+      "tags": [
+        "#直覺",
+        "#感知",
+        "#顯化"
+      ],
+      "surprise": "機遇",
+      "surpriseText": "當你開始相信自己的直覺，勇敢分享心中的想法，你將遇見意想不到的夥伴，為你帶來全新的機會。",
+      "keyword": "共鳴",
+      "skill": "未來預言",
+      "skillText": "你總能比別人早一步，感受到未來的可能。",
+      "mission": "回應召喚",
+      "missionText": "留意內心產生共鳴的訊號，回應那些讓你心動的可能。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n請不要再懷疑自己的直覺了。\n\n我知道你是一個謹慎的人，有時候會擔心自己的想法太主觀。同時，你也很在意別人是否認同自己的選擇。\n\n但接下來你會慢慢發現，某些答案其實一直都在你心裡。\n\n當你願意傾聽自己的聲音，分享那些靈光一現的想法，你將會遇見一群意料之外的好夥伴。",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n請不要再懷疑自己的直覺了。\n\n我知道你是一個謹慎的人，有時候會擔心自己的想法太主觀。同時，你也很在意別人是否認同自己的選擇。\n\n但接下來你會慢慢發現，某些答案其實一直都在你心裡。\n\n當你願意傾聽自己的聲音，分享那些靈光一現的想法，你將會遇見一群意料之外的好夥伴。",
+      "letter2": "你一定想不到，我們後來遇見的好夥伴，以及一段意想不到的合作，竟然是從一次再普通不過的聊天開始的。\n\n所以別急著要求自己一次就找到答案。那些在心中反覆出現的念頭，也許正是值得你回應的召喚。\n\n堅定地前進，你會發現，原來自己的光芒也能照亮別人的道路。\n\n我們 2027 年底見！"
+    },
+    {
+      "id": "potion",
+      "name": "無名的魔藥",
+      "shortDesc": "瓶身繫著微小標籤，散發溫暖的紅光。",
+      "iconImage": "./assets/items/item-03-red.png",
+      "characterImage": "./assets/characters/Hero.png",
+      "cardBg": "./assets/backgrounds/card-hero.png",
+      "accentColor": "#fe6b5c",
+      "role": "勇者",
+      "tags": [
+        "#好奇",
+        "#創造",
+        "#靈感"
+      ],
+      "surprise": "豐盛",
+      "surpriseText": "那些原本只是因為有趣而開始的嘗試，將讓你發現自己意想不到的天賦，甚至開啟人生的另一條主線。",
+      "keyword": "自由",
+      "skill": "英雄光環（被動）",
+      "skillText": "光是做自己，就能讓人感受到你的光芒。",
+      "mission": "開啟支線",
+      "missionText": "放下對既定角色的執著，探索那些讓你感到有趣的新事物。",
+      "letter": "嗨，2026 年的我，\n\n我想拜託你一件事……\n\n接下來，請為自己多製造一點有趣的體驗，好嗎？\n\n先別急著算值不值得。\n\n你一路上累積了不少值得驕傲的成就。我知道，你偶爾也會擔心，放下大家期待的角色，會不會失去原本的光環？\n\n那些掌聲和肯定，並不是因為你滿足了某些條件才擁有。\n\n你本來就值得被愛，所以大膽地放下偶像包袱吧！",
+      "letterNewYear": "嗨，親愛的我，\n\n我想拜託你一件事……\n\n接下來，請為自己多製造一點有趣的體驗，好嗎？\n\n先別急著算值不值得。\n\n你一路上累積了不少值得驕傲的成就。我知道，你偶爾也會擔心，放下大家期待的角色，會不會失去原本的光環？\n\n那些掌聲和肯定，並不是因為你滿足了某些條件才擁有。\n\n你本來就值得被愛，所以大膽地放下偶像包袱吧！",
+      "letter2": "你一定想不到，某次我們只是抱著「反正好玩，試試看吧！」的心情，竟然意外發現了自己從未察覺的天賦。\n\n更有趣的是，這個原本只是打發時間的小小興趣，後來竟然為我們開啟了一段全新的冒險。\n\n誰說支線任務不能變成主線呢？\n\n我們 2027 年底見！"
+    }
+  ]
+}
